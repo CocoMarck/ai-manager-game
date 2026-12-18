@@ -22,6 +22,8 @@ class NpcController(PersonController):
         if person.dead:
             return input_map
 
+        frame = getattr(person, "_last_frame", None)
+        on_ground = frame.on_ground if frame is not None else person.on_ground
         vision_range = getattr(person, "vision_range", ENEMY_VISION_RANGE)
         attack_range = getattr(person, "attack_distance", ENEMY_ATTACK_RANGE)
 
@@ -37,7 +39,7 @@ class NpcController(PersonController):
                 if distance <= attack_range:
                     input_map.attack = True
                 # Salto simple si el jugador esta arriba.
-                if target.rect.centery < person.rect.centery - 40 and person.on_ground:
+                if target.rect.centery < person.rect.centery - 40 and on_ground:
                     input_map.jump = True
                 return input_map
 

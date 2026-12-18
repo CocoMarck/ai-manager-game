@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from entities.npc import Npc
 from settings import COLOR_ENEMY, CONTACT_DAMAGE, ENEMY_HP
 
@@ -10,3 +12,6 @@ class Enemy(Npc):
         self.contact_damage = CONTACT_DAMAGE
         if config is not None:
             self.apply_fighter_config(config)
+        sprite_path = Path("resources/images/enemy.png")
+        if sprite_path.exists():
+            self.load_sprite(sprite_path)

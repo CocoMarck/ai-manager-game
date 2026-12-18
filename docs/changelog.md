@@ -8,3 +8,5 @@
 - **NUEVO**: Estructura `resources/images`, `resources/sfx`, `data/maps`; mapa por defecto en `data/maps/default.map`.
 - **NUEVO**: `Npc` (`Person`+`NpcController`) y `Enemy` hereda de `Npc`; `Player` aplica `PlayerController` por defecto.
 - **NUEVO**: `FighterConfig` carga TOML (`npc_1..3.toml` aleatorio por enemigo, `player.toml` para player) desde la carpeta del `.map`; si no existen, usa defaults.
+- **NUEVO**: SVGs de personajes (`resources/images/player.svg`, `enemy.svg`) exportados a PNG con Inkscape; `Player/Enemy` los cargan si existen.
+- **NUEVO**: `PersonStates` y `PersonFrame` (con `VerticalForceSignals` + estados) para animación/lógica; `NpcController` usa `_last_frame`.

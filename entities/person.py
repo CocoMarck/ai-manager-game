@@ -3,6 +3,7 @@ import pygame
 from entities.death_person import DeathPerson
 from entities.gravity_object import GravityObject
 from helpers.frame.person_frame import PersonFrame
+from helpers.frame.person_states import PersonStates
 from settings import (
     COLOR_ENEMY,
     INVULN_TIME,
@@ -27,6 +28,8 @@ class Person(GravityObject):
         self.base_width = width
         self.base_height = height
         self.color = color
+        self.sprite_path = None
+        self._base_image = self.image.copy()
         self._max_hp = max_hp
         self.hp = max_hp
         self._spawned_hp = max_hp
@@ -59,6 +62,28 @@ class Person(GravityObject):
         self._grab_pressed = False
         self.limits = None
         self.is_crouching = False
+        self.states = PersonStates()
+
+    def load_sprite(self, path):
+        # Carga sprite PNG si existe; si no, mantiene figura nativa.
+        self.sprite_path = path
+        image = pygame.image.load(path).convert_alpha()
+        self._base_image = pygame.transform.smoothscale(image, (self.base_width, self.base_height))
+        self._refresh_image()
+
+    def _refresh_image(self):
+        # Refresca imagen segun direccion y agachado.
+        height = max(20, int(self.base_height * 0.65)) if self.is_crouching else self.base_height
+        image = pygame.transform.smoothscale(self._base_image, (self.base_width, height))
+        if self.facing < 0:
+            image = pygame.transform.flip(image, True, False)
+        bottom = self.rect.bottom
+        centerx = self.rect.centerx
+        self.image = image
+        self.rect = self.image.get_rect()
+        self.rect.centerx = centerx
+        self.rect.bottom = bottom
+        self.hitbox = self.rect.copy()
 
     def collect_controller_input(self):
         # Lee el InputMap del controlador y actualiza flags.
@@ -125,22 +150,14 @@ class Person(GravityObject):
         self.grabbed_person = None
         self._grab_pressed = False
         self.is_crouching = False
-        self._apply_crouch_shape(False)
+        self._refresh_image()
 
     def _apply_crouch_shape(self, crouching):
         # Ajusta tamano visual/hitbox al agacharse.
         if self.is_crouching == crouching:
             return
-        bottom = self.rect.bottom
-        centerx = self.rect.centerx
         self.is_crouching = crouching
-        new_height = max(20, int(self.base_height * 0.65)) if crouching else self.base_height
-        self.image = pygame.Surface((self.base_width, new_height))
-        self.image.fill(self.color)
-        self.rect = self.image.get_rect()
-        self.rect.centerx = centerx
-        self.rect.bottom = bottom
-        self.hitbox = self.rect.copy()
+        self._refresh_image()
 
     def _update_horizontal(self, dt):
         # Movimiento horizontal con aceleracion/friccion.
@@ -172,6 +189,7 @@ class Person(GravityObject):
         if self._jump and self.on_ground and not self._move_down:
             self.velocity.y = self.jump_force
             self.on_ground = False
+            self.states.jumping = True
 
     def _check_limits(self):
         # Si sale de limites, muere.
@@ -210,6 +228,24 @@ class Person(GravityObject):
                 return item
         return None
 
+    def _build_states(self, signals, was_jumping):
+        # Construye estados para animacion/logica.
+        moving = abs(self.velocity.x) > 5
+        taking_damage = self.knockback_timer > 0 or self.invuln_timer > 0.2
+        states = PersonStates()
+        if signals.on_ground:
+            states.walk = self._walk and moving
+            states.moving = moving and not states.walk
+            states.idle = not moving
+            states.taking_damage = taking_damage
+        else:
+            states.air_moving = moving
+            states.falling = self.velocity.y > 40
+            states.raising = self.velocity.y < -40 and not was_jumping
+            states.jumping = was_jumping or (self.velocity.y < -40)
+            states.air_taking_damage = taking_damage
+        return states
+
     def update(self, dt, solids, dropped_items=None, persons=None):
         if self.dead:
             return None
@@ -223,6 +259,7 @@ class Person(GravityObject):
             if not self.on_ground:
                 self.knockout_timer = 0.0
 
+        was_jumping = False
         self.collect_controller_input()
         if self.knockout_timer > 0:
             # Knockout: no se puede mover ni actuar.
@@ -232,13 +269,16 @@ class Person(GravityObject):
             self._jump = False
             self._grab = False
             self._walk = False
-            # Se permite mantener agachado solo por estado visual actual.
 
-        self._apply_crouch_shape(self._move_down and self.on_ground)
+        crouch = self._move_down and self.on_ground
+        self._apply_crouch_shape(crouch)
 
+        was_on_ground = self.on_ground
         if self.knockback_timer <= 0 and self.knockout_timer <= 0:
+            jump_pressed = self._jump
             self._update_horizontal(dt)
             self._update_jump()
+            was_jumping = jump_pressed and was_on_ground and not self.on_ground
         elif self.knockback_timer <= 0:
             # En knockout aplica friccion para detenerlo.
             friction = self.friction if self.on_ground else self.air_friction
@@ -262,6 +302,8 @@ class Person(GravityObject):
         self.try_grab(dropped_items=dropped_items, persons=persons)
 
         self._check_limits()
+        self.states = self._build_states(signals, was_jumping)
+        self._refresh_image()
         self._last_frame = PersonFrame(
             x=self.rect.centerx,
             y=self.rect.centery,
@@ -271,5 +313,7 @@ class Person(GravityObject):
             facing=self.facing,
             velocity_x=self.velocity.x,
             velocity_y=self.velocity.y,
+            vertical_signals=signals,
+            states=self.states,
         )
         return signals
