@@ -18,6 +18,7 @@ class PlayerController(PersonController):
             move_left=keys[pygame.K_LEFT] or keys[pygame.K_a],
             move_down=keys[pygame.K_DOWN] or keys[pygame.K_s],
             move_up=keys[pygame.K_UP] or keys[pygame.K_w],
+            walk=keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT],
             jump=keys[pygame.K_SPACE] or keys[pygame.K_w] or keys[pygame.K_UP],
             grab=keys[pygame.K_e],
             attack=keys[pygame.K_j],

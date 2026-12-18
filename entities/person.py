@@ -43,6 +43,7 @@ class Person(GravityObject):
         self._move_right = False
         self._move_down = False
         self._move_up = False
+        self._walk = False
         self._jump = False
         self._grab = False
 
@@ -50,6 +51,7 @@ class Person(GravityObject):
         self._last_frame = None
         self.invuln_timer = 0.0
         self.knockback_timer = 0.0
+        self.knockout_timer = 0.0
         self.dead = False
         self.grabbed_item = None
         self.grabbed_person = None
@@ -68,6 +70,7 @@ class Person(GravityObject):
         self._move_right = input_map.move_right
         self._move_down = input_map.move_down
         self._move_up = input_map.move_up
+        self._walk = input_map.walk
         self._jump = input_map.jump
         self._grab = input_map.grab
 
@@ -83,6 +86,8 @@ class Person(GravityObject):
         self.hp -= amount
         self.invuln_timer = max(INVULN_TIME, 0.12 + amount * 0.01)
         self.knockback_timer = 0.08 + min(0.25, amount * 0.005)
+        # Un golpe quita el estado knockout.
+        self.knockout_timer = 0.0
         scale = 0.6 + (amount / 50.0)
         self.velocity.x = knockback[0] * scale if knockback[0] != 0 else (KNOCKBACK_X * scale * (-self.facing))
         self.velocity.y = knockback[1] * scale if knockback[1] != 0 else (KNOCKBACK_Y * min(1.4, scale))
@@ -113,6 +118,7 @@ class Person(GravityObject):
         self.velocity.update(0, 0)
         self.invuln_timer = 0.0
         self.knockback_timer = 0.0
+        self.knockout_timer = 0.0
         self._last_frame = None
         self.grabbed_item = None
         self.grabbed_person = None
@@ -139,7 +145,11 @@ class Person(GravityObject):
         # Movimiento horizontal con aceleracion/friccion.
         accel = self.accel_ground if self.on_ground else self.accel_air
         friction = self.friction if self.on_ground else self.air_friction
-        speed = self.speed * (0.55 if self._move_down and self.on_ground else 1.0)
+        speed = self.speed
+        if self._walk:
+            speed *= 0.45
+        if self._move_down and self.on_ground:
+            speed *= 0.55
         move_dir = 0
         if self._move_left and not self._move_right:
             move_dir = -1
@@ -206,16 +216,42 @@ class Person(GravityObject):
             self.invuln_timer -= dt
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
+        if self.knockout_timer > 0:
+            self.knockout_timer -= dt
+            # Estar en el aire quita knockout.
+            if not self.on_ground:
+                self.knockout_timer = 0.0
 
         self.collect_controller_input()
+        if self.knockout_timer > 0:
+            # Knockout: no se puede mover ni actuar.
+            self._move_left = False
+            self._move_right = False
+            self._move_up = False
+            self._jump = False
+            self._grab = False
+            self._walk = False
+            # Se permite mantener agachado solo por estado visual actual.
+
         self._apply_crouch_shape(self._move_down and self.on_ground)
 
-        if self.knockback_timer <= 0:
+        if self.knockback_timer <= 0 and self.knockout_timer <= 0:
             self._update_horizontal(dt)
             self._update_jump()
+        elif self.knockback_timer <= 0:
+            # En knockout aplica friccion para detenerlo.
+            friction = self.friction if self.on_ground else self.air_friction
+            if self.velocity.x > 0:
+                self.velocity.x = max(0, self.velocity.x - friction * dt)
+            elif self.velocity.x < 0:
+                self.velocity.x = min(0, self.velocity.x + friction * dt)
 
         self.apply_gravity(dt)
         signals = self.move_and_collide(dt, solids)
+
+        if not signals.on_ground and self.knockout_timer > 0:
+            # Golpe/impulso en aire tambien libera knockout.
+            self.knockout_timer = 0.0
 
         if self.grabbed_item is not None:
             # El item agarrado sigue a la mano del personaje.

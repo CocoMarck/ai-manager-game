@@ -8,6 +8,7 @@ class InputMap:
     move_left: bool = False
     move_down: bool = False
     move_up: bool = False
+    walk: bool = False
     jump: bool = False
     grab: bool = False
     attack: bool = False

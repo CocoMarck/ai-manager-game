@@ -36,7 +36,15 @@ class Fighter(Person):
             return
         input_map = self.controller.get_input_map()
         self._attack = input_map.attack
-        self._defend = input_map.defend
+        self._defend = input_map.defend and self._shield_percentage > 0 and self.knockout_timer <= 0
+        if self._defend:
+            # Mientras se usa el escudo no se puede mover.
+            self._move_left = False
+            self._move_right = False
+            self._move_up = False
+            self._jump = False
+            self._walk = False
+            self._grab = False
 
     def receive_damage(self, amount, knockback=(0, 0)):
         # La defensa reduce o bloquea dano si hay escudo.
@@ -48,8 +56,9 @@ class Fighter(Person):
             self.invuln_timer = 0.15
             self.velocity.x = knockback[0] * 0.35
             if self._shield_percentage <= 0:
-                # Escudo roto: recibe dano reducido.
-                return super().receive_damage(max(1, amount // 2), (knockback[0] * 0.5, knockback[1] * 0.5))
+                # Escudo roto: castigo knockout.
+                self.knockout_timer = 10.0
+                self._defend = False
             return False
         return super().receive_damage(amount, knockback)
 
@@ -133,13 +142,19 @@ class Fighter(Person):
                 self.grabbed_person.rect.center = (self.rect.centerx + offset_x, self.rect.centery - 6)
 
         # Gestion de escudo.
-        if self._defend and self._shield_percentage > 0:
+        defending = self._defend and self._shield_percentage > 0 and self.knockout_timer <= 0
+        if defending:
+            # Mientras se usa el escudo no se puede mover.
+            self.velocity.x = 0
             self._shield_percentage = max(0.0, self._shield_percentage - SHIELD_DRAIN_DEFEND * dt)
+            if self._shield_percentage <= 0:
+                self.knockout_timer = 10.0
+                self._defend = False
         elif self.shield_hit_cooldown <= 0:
             self._shield_percentage = min(self._max_shield_percentage, self._shield_percentage + SHIELD_REGEN * dt)
 
         # Ataque.
-        if self._attack and self.attack_cooldown <= 0 and not self._defend:
+        if self._attack and self.attack_cooldown <= 0 and not defending and self.knockout_timer <= 0:
             self.attack_cooldown = self.using_item.cooldown
             self.attack_timer = ATTACK_DURATION
             if hurtboxes is not None:

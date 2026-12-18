@@ -131,6 +131,7 @@ class Game:
 
         # Actualiza jugador y enemigos.
         player_was_dead = self.player.dead
+        current_enemies = list(self.enemies)
         self.player.update(
             dt,
             self.solids,
@@ -142,7 +143,7 @@ class Game:
             if self.state != "playing":
                 return
 
-        for enemy in list(self.enemies):
+        for enemy in current_enemies:
             if enemy.dead:
                 if hasattr(enemy, "death_body") and enemy.death_body is not None:
                     self.effects.add(enemy.death_body)
@@ -175,6 +176,11 @@ class Game:
         if self.handle_player_death_transition(player_was_dead):
             if self.state != "playing":
                 return
+
+        # Recoge cadaveres de enemigos muertos (incluye muertes por hurtbox).
+        for enemy in current_enemies:
+            if enemy.dead and hasattr(enemy, "death_body") and enemy.death_body is not None:
+                self.effects.add(enemy.death_body)
 
         # Victoria.
         for area in self.victory_areas:
