@@ -1,0 +1,148 @@
+import pygame
+
+from entities.person import Person
+from entities.stick import Stick
+from settings import (
+    ATTACK_DURATION,
+    COLOR_PLAYER,
+    MAX_SHIELD,
+    PLAYER_MAX_HP,
+    PLAYER_SPEED,
+    SHIELD_DRAIN_DEFEND,
+    SHIELD_DRAIN_PER_HIT,
+    SHIELD_HIT_COOLDOWN,
+    SHIELD_REGEN,
+)
+
+
+class Fighter(Person):
+    """Personaje que puede atacar y defender."""
+
+    def __init__(self, x, y, width=28, height=44, color=COLOR_PLAYER, speed=PLAYER_SPEED, max_hp=PLAYER_MAX_HP, weight=1.0):
+        super().__init__(x, y, width, height, color=color, speed=speed, max_hp=max_hp, weight=weight)
+        self._attack = False
+        self._defend = False
+        self._max_shield_percentage = MAX_SHIELD
+        self._shield_percentage = MAX_SHIELD
+        self.attack_cooldown = 0.0
+        self.attack_timer = 0.0
+        self.shield_hit_cooldown = 0.0
+        self.current_item = Stick()
+        self.using_item = self.current_item.create_using(self)
+
+    def collect_controller_input(self):
+        super().collect_controller_input()
+        if self.controller is None:
+            return
+        input_map = self.controller.get_input_map()
+        self._attack = input_map.attack
+        self._defend = input_map.defend
+
+    def receive_damage(self, amount, knockback=(0, 0)):
+        # La defensa reduce o bloquea dano si hay escudo.
+        if self.dead or self.invuln_timer > 0:
+            return False
+        if self._defend and self._shield_percentage > 0:
+            self._shield_percentage = max(0.0, self._shield_percentage - SHIELD_DRAIN_PER_HIT)
+            self.shield_hit_cooldown = SHIELD_HIT_COOLDOWN
+            self.invuln_timer = 0.15
+            self.velocity.x = knockback[0] * 0.35
+            if self._shield_percentage <= 0:
+                # Escudo roto: recibe dano reducido.
+                return super().receive_damage(max(1, amount // 2), (knockback[0] * 0.5, knockback[1] * 0.5))
+            return False
+        return super().receive_damage(amount, knockback)
+
+    def make_attack_hurtbox(self):
+        # Genera hurtbox de ataque melee (o del item equipado).
+        if self.using_item is None:
+            self.using_item = self.current_item.create_using(self)
+        hurtbox = self.using_item.make_hurtbox(self.facing)
+        hurtbox.parent = self
+        return hurtbox
+
+    def try_grab(self, dropped_items=None, persons=None):
+        # Fighter tambien puede agarrar y arrojar Person.
+        if not self._grab:
+            self._grab_pressed = False
+            return None
+        if self._grab_pressed:
+            return None
+        self._grab_pressed = True
+
+        if self.grabbed_person is not None:
+            person = self.grabbed_person
+            person.throw_self((self.facing * 420.0, -260.0))
+            self.grabbed_person = None
+            return person
+
+        if self.grabbed_item is not None:
+            item = self.grabbed_item
+            item.throw(self.facing)
+            self.grabbed_item = None
+            return item
+
+        reach = self.rect.inflate(24, 10)
+        if persons is not None:
+            for person in persons:
+                if person is self or person.dead:
+                    continue
+                if reach.colliderect(person.rect):
+                    self.grabbed_person = person
+                    return person
+
+        if dropped_items is not None:
+            for item in dropped_items:
+                if item.grabbed:
+                    continue
+                if reach.colliderect(item.rect):
+                    item.set_grabbed(True)
+                    self.grabbed_item = item
+                    return item
+        return None
+
+    def draw_shield(self, surface, camera):
+        # Dibuja escudo traslucido mientras se defiende.
+        if not self._defend or self._shield_percentage <= 0 or self.dead:
+            return
+        rect = camera.apply_rect(self.rect.inflate(14, 10))
+        shield = pygame.Surface((rect.width, rect.height), pygame.SRCALPHA)
+        alpha = 60 + int(90 * (self._shield_percentage / self._max_shield_percentage))
+        pygame.draw.ellipse(shield, (90, 180, 255, alpha), shield.get_rect())
+        pygame.draw.ellipse(shield, (180, 230, 255, min(220, alpha + 40)), shield.get_rect(), 2)
+        surface.blit(shield, rect.topleft)
+
+    def update(self, dt, solids, dropped_items=None, hurtboxes=None, persons=None):
+        if self.dead:
+            return None
+        if self.attack_cooldown > 0:
+            self.attack_cooldown -= dt
+        if self.attack_timer > 0:
+            self.attack_timer -= dt
+        if self.shield_hit_cooldown > 0:
+            self.shield_hit_cooldown -= dt
+
+        signals = super().update(dt, solids, dropped_items=dropped_items, persons=persons)
+
+        # Si carga una persona, la mantiene cerca.
+        if self.grabbed_person is not None:
+            if self.grabbed_person.dead:
+                self.grabbed_person = None
+            else:
+                offset_x = 16 * self.facing
+                self.grabbed_person.rect.center = (self.rect.centerx + offset_x, self.rect.centery - 6)
+
+        # Gestion de escudo.
+        if self._defend and self._shield_percentage > 0:
+            self._shield_percentage = max(0.0, self._shield_percentage - SHIELD_DRAIN_DEFEND * dt)
+        elif self.shield_hit_cooldown <= 0:
+            self._shield_percentage = min(self._max_shield_percentage, self._shield_percentage + SHIELD_REGEN * dt)
+
+        # Ataque.
+        if self._attack and self.attack_cooldown <= 0 and not self._defend:
+            self.attack_cooldown = self.using_item.cooldown
+            self.attack_timer = ATTACK_DURATION
+            if hurtboxes is not None:
+                hurtboxes.add(self.make_attack_hurtbox())
+
+        return signals

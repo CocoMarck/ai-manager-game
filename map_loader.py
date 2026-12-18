@@ -1,8 +1,11 @@
 import pygame
 
-from area import Area
-from entities import Enemy, Player, Solid, Stick
+from entities.enemy import Enemy
+from entities.player import Player
+from entities.solid import Solid
+from entities.stick import Stick
 from settings import MAP_FILE, TILE_SIZE
+from unordered.victory import Victory
 
 
 class GameMap:
@@ -41,11 +44,8 @@ class GameMap:
                     self.player = Player(x, y)
                 elif char == "e":
                     self.enemies.add(Enemy(x, y))
-                elif char == "i":
-                    self.items.add(Stick().create_dropped(x + 6, y + 10))
                 elif char == "v":
-                    area = Area(pygame.Rect(x, y, TILE_SIZE, TILE_SIZE))
-                    area.kind = "victory"
+                    area = Victory(pygame.Rect(x, y, TILE_SIZE, TILE_SIZE))
                     self.victory_areas.add(area)
                 else:
                     continue

@@ -3,8 +3,8 @@ import sys
 import pygame
 
 from camera import CameraFollow
-from controllers import NpcController, PlayerController
-from entities import Enemy, Hurtbox
+from controllers.npc_controller import NpcController
+from controllers.player_controller import PlayerController
 from map_loader import GameMap
 from settings import (
     COLOR_BG,
@@ -14,7 +14,6 @@ from settings import (
     COLOR_TEXT,
     COLOR_VICTORY,
     FPS,
-    INVULN_TIME,
     MAP_FILE,
     PLAYER_LIVES,
     SCREEN_HEIGHT,
@@ -54,7 +53,6 @@ class Game:
         self.victory_areas = self.game_map.victory_areas
         self.effects = pygame.sprite.Group()
         self.hurtboxes = pygame.sprite.Group()
-        self.all_people = pygame.sprite.Group([self.player, *self.enemies])
 
         for enemy in self.enemies:
             enemy.set_controller(NpcController(enemy))
@@ -91,10 +89,10 @@ class Game:
         self.player.lives -= 1
         if self.player.lives > 0:
             self.player.spawn()
-            self.all_people.add(self.player)
             self.player.set_controller(PlayerController(self.player))
         else:
-            self.state = "game_over"
+            # Al perder todas las vidas, reiniciar juego.
+            self.reset_for_game_over()
 
     def process_hurtboxes(self, dt):
         # Aplica dano de hurtboxes activas.
@@ -124,16 +122,30 @@ class Game:
 
         # Actualiza jugador y enemigos.
         player_was_dead = self.player.dead
-        self.player.update(dt, self.solids, dropped_items=self.dropped_items, hurtboxes=self.hurtboxes)
+        self.player.update(
+            dt,
+            self.solids,
+            dropped_items=self.dropped_items,
+            hurtboxes=self.hurtboxes,
+            persons=self.enemies,
+        )
         if not player_was_dead and self.player.dead:
             if hasattr(self.player, "death_body") and self.player.death_body is not None:
                 self.effects.add(self.player.death_body)
             self.spawn_player_after_death()
+            if self.state != "playing":
+                return
 
         for enemy in list(self.enemies):
             if enemy.dead:
+                if hasattr(enemy, "death_body") and enemy.death_body is not None:
+                    self.effects.add(enemy.death_body)
                 continue
-            enemy.update(dt, self.solids, hurtboxes=self.hurtboxes)
+            enemy.update(dt, self.solids, hurtboxes=self.hurtboxes, persons=[self.player])
+            if enemy.dead:
+                if hasattr(enemy, "death_body") and enemy.death_body is not None:
+                    self.effects.add(enemy.death_body)
+                continue
             # Dano por contacto simple.
             if not self.player.dead and enemy.rect.colliderect(self.player.rect):
                 direction = 1 if self.player.rect.centerx >= enemy.rect.centerx else -1
@@ -150,10 +162,9 @@ class Game:
         # Procesar dano de hurtboxes.
         self.process_hurtboxes(dt)
 
-        # Victoria: jugador toca area de victoria.
+        # Victoria.
         for area in self.victory_areas:
-            area.update_detection([self.player])
-            if self.player in area.cached and not self.player.dead:
+            if area.is_won_by([self.player]) and not self.player.dead:
                 self.state = "victory"
 
         # Quitar enemigos muertos del grupo de actualizacion visible.
@@ -188,10 +199,13 @@ class Game:
         for enemy in self.enemies:
             self.screen.blit(enemy.image, self.camera.apply(enemy))
             self.draw_person_bar(enemy)
+            if hasattr(enemy, "draw_shield"):
+                enemy.draw_shield(self.screen, self.camera)
 
         # Jugador.
         if not self.player.dead:
             self.screen.blit(self.player.image, self.camera.apply(self.player))
+            self.player.draw_shield(self.screen, self.camera)
             self.draw_person_bar(self.player)
 
         # Hurtboxes (debug visual ligero).
@@ -217,7 +231,7 @@ class Game:
         # HUD basico.
         hp_text = self.font.render(f"HP: {max(0, int(self.player.hp))}", True, COLOR_TEXT)
         lives_text = self.font.render(f"Vidas: {self.player.lives}", True, COLOR_TEXT)
-        controls = self.font.render("Mover: A/D o Flechas  Saltar: W/Space  Atacar: J  Defender: K  Agarrar: E", True, COLOR_TEXT)
+        controls = self.font.render("Mover: A/D o Flechas  Saltar: W/Space  Agacharse: S  Atacar: J  Defender: K  Agarrar: E", True, COLOR_TEXT)
         self.screen.blit(hp_text, (16, 12))
         self.screen.blit(lives_text, (16, 36))
         self.screen.blit(controls, (16, SCREEN_HEIGHT - 28))
@@ -229,7 +243,7 @@ class Game:
             self.screen.blit(sub, sub.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 24)))
         elif self.state == "game_over":
             msg = self.big_font.render("GAME OVER", True, (255, 100, 100))
-            sub = self.font.render("Presiona R para reiniciar o ESC para salir", True, COLOR_TEXT)
+            sub = self.font.render("Reiniciando...", True, COLOR_TEXT)
             self.screen.blit(msg, msg.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 20)))
             self.screen.blit(sub, sub.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 24)))
 

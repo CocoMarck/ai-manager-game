@@ -1,0 +1,3 @@
+from controllers.npc_controller import NpcController
+from controllers.person_controller import PersonController
+from controllers.player_controller import PlayerController

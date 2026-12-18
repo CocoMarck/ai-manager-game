@@ -1,0 +1,238 @@
+import pygame
+
+from entities.death_person import DeathPerson
+from entities.gravity_object import GravityObject
+from helpers.frame.person_frame import PersonFrame
+from settings import (
+    COLOR_ENEMY,
+    INVULN_TIME,
+    KNOCKBACK_X,
+    KNOCKBACK_Y,
+    PLAYER_ACCEL_AIR,
+    PLAYER_ACCEL_GROUND,
+    PLAYER_AIR_FRICTION,
+    PLAYER_FRICTION,
+    PLAYER_JUMP_FORCE,
+    PLAYER_MAX_HP,
+    PLAYER_SPEED,
+)
+from unordered.input_map import InputMap
+
+
+class Person(GravityObject):
+    """Personaje base con movimiento, dano y spawn."""
+
+    def __init__(self, x, y, width=28, height=44, color=COLOR_ENEMY, speed=PLAYER_SPEED, max_hp=PLAYER_MAX_HP, weight=1.0):
+        super().__init__(x, y, width, height, color, weight=weight)
+        self.base_width = width
+        self.base_height = height
+        self.color = color
+        self._max_hp = max_hp
+        self.hp = max_hp
+        self._spawned_hp = max_hp
+        self._spawned_xy = (x, y)
+        self.speed = speed
+        self.accel_ground = PLAYER_ACCEL_GROUND
+        self.accel_air = PLAYER_ACCEL_AIR
+        self.friction = PLAYER_FRICTION
+        self.air_friction = PLAYER_AIR_FRICTION
+        self.jump_force = PLAYER_JUMP_FORCE
+        self.facing = 1
+
+        self._move_left = False
+        self._move_right = False
+        self._move_down = False
+        self._move_up = False
+        self._jump = False
+        self._grab = False
+
+        self.controller = None
+        self._last_frame = None
+        self.invuln_timer = 0.0
+        self.knockback_timer = 0.0
+        self.dead = False
+        self.grabbed_item = None
+        self.grabbed_person = None
+        self._grab_pressed = False
+        self.limits = None
+        self.is_crouching = False
+
+    def collect_controller_input(self):
+        # Lee el InputMap del controlador y actualiza flags.
+        if self.controller is None:
+            return
+        input_map = self.controller.get_input_map()
+        if not isinstance(input_map, InputMap):
+            raise Exception("PersonController.get_input_map debe retornar InputMap")
+        self._move_left = input_map.move_left
+        self._move_right = input_map.move_right
+        self._move_down = input_map.move_down
+        self._move_up = input_map.move_up
+        self._jump = input_map.jump
+        self._grab = input_map.grab
+
+    def set_controller(self, controller):
+        self.controller = controller
+        if controller is not None:
+            controller.person = self
+
+    def receive_damage(self, amount, knockback=(0, 0)):
+        # Aplica dano con invulnerabilidad temporal y knockback segun dano.
+        if self.dead or self.invuln_timer > 0:
+            return False
+        self.hp -= amount
+        self.invuln_timer = max(INVULN_TIME, 0.12 + amount * 0.01)
+        self.knockback_timer = 0.08 + min(0.25, amount * 0.005)
+        scale = 0.6 + (amount / 50.0)
+        self.velocity.x = knockback[0] * scale if knockback[0] != 0 else (KNOCKBACK_X * scale * (-self.facing))
+        self.velocity.y = knockback[1] * scale if knockback[1] != 0 else (KNOCKBACK_Y * min(1.4, scale))
+        if self.hp <= 0:
+            self.hp = 0
+            self.die()
+        return True
+
+    def throw_self(self, force):
+        # Permite ser arrojado por efectos externos.
+        self.velocity.x = force[0]
+        self.velocity.y = force[1]
+        self.knockback_timer = 0.15
+
+    def die(self):
+        if self.dead:
+            return None
+        self.dead = True
+        self.death_body = DeathPerson(self.rect.x, self.rect.y, facing=self.facing, life_time=10.0)
+        self.kill()
+        return self.death_body
+
+    def spawn(self):
+        # Reinicia estado base del personaje.
+        self.dead = False
+        self.hp = self._spawned_hp
+        self.rect.topleft = self._spawned_xy
+        self.velocity.update(0, 0)
+        self.invuln_timer = 0.0
+        self.knockback_timer = 0.0
+        self._last_frame = None
+        self.grabbed_item = None
+        self.grabbed_person = None
+        self._grab_pressed = False
+        self.is_crouching = False
+        self._apply_crouch_shape(False)
+
+    def _apply_crouch_shape(self, crouching):
+        # Ajusta tamano visual/hitbox al agacharse.
+        if self.is_crouching == crouching:
+            return
+        bottom = self.rect.bottom
+        centerx = self.rect.centerx
+        self.is_crouching = crouching
+        new_height = max(20, int(self.base_height * 0.65)) if crouching else self.base_height
+        self.image = pygame.Surface((self.base_width, new_height))
+        self.image.fill(self.color)
+        self.rect = self.image.get_rect()
+        self.rect.centerx = centerx
+        self.rect.bottom = bottom
+        self.hitbox = self.rect.copy()
+
+    def _update_horizontal(self, dt):
+        # Movimiento horizontal con aceleracion/friccion.
+        accel = self.accel_ground if self.on_ground else self.accel_air
+        friction = self.friction if self.on_ground else self.air_friction
+        speed = self.speed * (0.55 if self._move_down and self.on_ground else 1.0)
+        move_dir = 0
+        if self._move_left and not self._move_right:
+            move_dir = -1
+        elif self._move_right and not self._move_left:
+            move_dir = 1
+
+        if move_dir != 0:
+            self.velocity.x += move_dir * accel * dt
+            self.facing = move_dir
+            if abs(self.velocity.x) > speed:
+                self.velocity.x = speed * move_dir
+        else:
+            if self.velocity.x > 0:
+                self.velocity.x = max(0, self.velocity.x - friction * dt)
+            elif self.velocity.x < 0:
+                self.velocity.x = min(0, self.velocity.x + friction * dt)
+
+    def _update_jump(self):
+        if self._jump and self.on_ground and not self._move_down:
+            self.velocity.y = self.jump_force
+            self.on_ground = False
+
+    def _check_limits(self):
+        # Si sale de limites, muere.
+        if self.limits is None:
+            return False
+        min_x, min_y, max_x, max_y = self.limits
+        if self.rect.right < min_x or self.rect.left > max_x or self.rect.top > max_y or self.rect.bottom < min_y:
+            self.die()
+            return True
+        return False
+
+    def try_grab(self, dropped_items=None, persons=None):
+        # Agarra o lanza un item cercano. (Fighter extiende para Person).
+        if not self._grab:
+            self._grab_pressed = False
+            return None
+        if self._grab_pressed:
+            return None
+        self._grab_pressed = True
+
+        if self.grabbed_item is not None:
+            item = self.grabbed_item
+            item.throw(self.facing)
+            self.grabbed_item = None
+            return item
+
+        if dropped_items is None:
+            return None
+        reach = self.rect.inflate(24, 10)
+        for item in dropped_items:
+            if item.grabbed:
+                continue
+            if reach.colliderect(item.rect):
+                item.set_grabbed(True)
+                self.grabbed_item = item
+                return item
+        return None
+
+    def update(self, dt, solids, dropped_items=None, persons=None):
+        if self.dead:
+            return None
+        if self.invuln_timer > 0:
+            self.invuln_timer -= dt
+        if self.knockback_timer > 0:
+            self.knockback_timer -= dt
+
+        self.collect_controller_input()
+        self._apply_crouch_shape(self._move_down and self.on_ground)
+
+        if self.knockback_timer <= 0:
+            self._update_horizontal(dt)
+            self._update_jump()
+
+        self.apply_gravity(dt)
+        signals = self.move_and_collide(dt, solids)
+
+        if self.grabbed_item is not None:
+            # El item agarrado sigue a la mano del personaje.
+            offset_x = 18 * self.facing
+            self.grabbed_item.rect.center = (self.rect.centerx + offset_x, self.rect.centery - 4)
+
+        self.try_grab(dropped_items=dropped_items, persons=persons)
+
+        self._check_limits()
+        self._last_frame = PersonFrame(
+            x=self.rect.centerx,
+            y=self.rect.centery,
+            hp=self.hp,
+            max_hp=self._max_hp,
+            on_ground=signals.on_ground,
+            facing=self.facing,
+            velocity_x=self.velocity.x,
+            velocity_y=self.velocity.y,
+        )
+        return signals

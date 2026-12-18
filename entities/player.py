@@ -1,0 +1,10 @@
+from entities.fighter import Fighter
+from settings import COLOR_PLAYER, PLAYER_LIVES, PLAYER_MAX_HP, PLAYER_SPEED
+
+
+class Player(Fighter):
+    """Jugador controlable."""
+
+    def __init__(self, x, y):
+        super().__init__(x, y, width=28, height=44, color=COLOR_PLAYER, speed=PLAYER_SPEED, max_hp=PLAYER_MAX_HP, weight=1.0)
+        self.lives = PLAYER_LIVES
