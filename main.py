@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 
 import pygame
 
@@ -34,6 +35,9 @@ class Game:
         sound_manager.init()
         sound_manager.load_sfx(SFX_DIR)
         pygame.display.set_caption(TITLE)
+        icon_path = "resources/images/icon.png"
+        if Path(icon_path).exists():
+            pygame.display.set_icon(pygame.image.load(icon_path))
         self.window = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.RESIZABLE)
         self.screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
         self.clock = pygame.time.Clock()
@@ -68,6 +72,10 @@ class Game:
         self.camera = CameraFollow((SCREEN_WIDTH, SCREEN_HEIGHT), (world_w, world_h))
         self.camera.set_target(self.player)
         self.camera.set_limits(0, -TILE_SIZE * 4, world_w, world_h + TILE_SIZE * 2)
+        sound_manager.set_camera(self.camera)
+        self.player.bind_audio(sound_manager)
+        for enemy in self.enemies:
+            enemy.bind_audio(sound_manager)
 
     def reset_for_game_over(self):
         self.load_world()

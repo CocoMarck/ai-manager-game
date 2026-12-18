@@ -135,7 +135,7 @@ class Fighter(Person):
                 if reach.colliderect(item.rect):
                     item.set_grabbed(True)
                     self.grabbed_item = item
-                    sound_manager.play("pickup")
+                    self.play_sound("pickup")
                     return item
         return None
 
@@ -187,7 +187,7 @@ class Fighter(Person):
             cooldown = getattr(self, "attack_cooldown_base", self.using_item.cooldown)
             self.attack_cooldown = cooldown
             self.attack_timer = ATTACK_DURATION
-            sound_manager.play("hit")
+            self.play_sound("hit")
             if hurtboxes is not None:
                 hurtboxes.add(self.make_attack_hurtbox())
 

@@ -64,6 +64,7 @@ class Person(GravityObject):
         self.limits = None
         self.is_crouching = False
         self.states = PersonStates()
+        self.audio_stack = None
 
     def load_sprite(self, path):
         # Carga sprite PNG si existe; si no, mantiene figura nativa.
@@ -71,6 +72,24 @@ class Person(GravityObject):
         image = pygame.image.load(path).convert_alpha()
         self._base_image = pygame.transform.smoothscale(image, (self.base_width, self.base_height))
         self._refresh_image()
+
+    def bind_audio(self, sound_manager):
+        # Crea pila de audio 2D para este personaje.
+        if hasattr(sound_manager, "create_audio_stack"):
+            self.audio_stack = sound_manager.create_audio_stack(source=self)
+        else:
+            self.audio_stack = None
+
+    def play_sound(self, name, volume=0.7):
+        # Reproduce SFX espacial por entidad.
+        if self.audio_stack is not None:
+            audio = self.audio_stack.get(name)
+            if audio is not None:
+                audio.base_volume = volume
+                result = self.audio_stack.play(name)
+                if result is not None:
+                    return result
+        sound_manager.play(name, volume=volume, source=self)
 
     def _refresh_image(self):
         # Refresca imagen segun direccion y agachado.
@@ -228,7 +247,7 @@ class Person(GravityObject):
             if reach.colliderect(item.rect):
                 item.set_grabbed(True)
                 self.grabbed_item = item
-                sound_manager.play("pickup")
+                self.play_sound("pickup")
                 return item
         return None
 

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="glow" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ff8a8a"/>
+      <stop offset="100%" stop-color="#c01212"/>
+    </radialGradient>
+  </defs>
+  <rect x="14" y="18" width="100" height="92" rx="24" fill="#2a2a2a"/>
+  <rect x="18" y="22" width="92" height="84" rx="20" fill="url(#glow)" stroke="#7a0000" stroke-width="4"/>
+  <rect x="8" y="46" width="10" height="24" rx="3" fill="#7a0000"/>
+  <rect x="110" y="46" width="10" height="24" rx="3" fill="#7a0000"/>
+  <rect x="56" y="8" width="16" height="14" rx="3" fill="#7a0000"/>
+  <circle cx="64" cy="12" r="4" fill="#ff3333"/>
+  <rect x="32" y="44" width="24" height="16" rx="4" fill="#1a0a0a"/>
+  <rect x="72" y="44" width="24" height="16" rx="4" fill="#1a0a0a"/>
+  <rect x="36" y="48" width="14" height="8" rx="2" fill="#ffe066"/>
+  <rect x="78" y="48" width="14" height="8" rx="2" fill="#ffe066"/>
+  <polygon points="42,50 50,52 42,54" fill="#1a0a0a"/>
+  <polygon points="86,50 78,52 86,54" fill="#1a0a0a"/>
+  <rect x="58" y="38" width="12" height="6" rx="2" fill="#5a0000"/>
+  <path d="M34 78 Q64 104 94 78 L94 90 Q64 112 34 90 Z" fill="#1a0a0a"/>
+  <path d="M38 80 Q64 100 90 80 L90 88 Q64 104 38 88 Z" fill="#ffffff"/>
+  <line x1="64" y1="82" x2="64" y2="100" stroke="#1a0a0a" stroke-width="2"/>
+  <line x1="52" y1="84" x2="52" y2="98" stroke="#1a0a0a" stroke-width="2"/>
+  <line x1="76" y1="84" x2="76" y2="98" stroke="#1a0a0a" stroke-width="2"/>
+  <line x1="40" y1="88" x2="40" y2="94" stroke="#1a0a0a" stroke-width="2"/>
+  <line x1="88" y1="88" x2="88" y2="94" stroke="#1a0a0a" stroke-width="2"/>
+  <path d="M30 70 L40 74 L30 78" fill="none" stroke="#5a0000" stroke-width="2"/>
+  <path d="M98 70 L88 74 L98 78" fill="none" stroke="#5a0000" stroke-width="2"/>
+</svg>
