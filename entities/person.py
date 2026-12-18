@@ -18,6 +18,7 @@ from settings import (
     PLAYER_SPEED,
 )
 from unordered.input_map import InputMap
+from unordered.sound_manager import sound_manager
 
 
 class Person(GravityObject):
@@ -117,6 +118,7 @@ class Person(GravityObject):
         scale = 0.6 + (amount / 50.0)
         self.velocity.x = knockback[0] * scale if knockback[0] != 0 else (KNOCKBACK_X * scale * (-self.facing))
         self.velocity.y = knockback[1] * scale if knockback[1] != 0 else (KNOCKBACK_Y * min(1.4, scale))
+        sound_manager.play("hurt")
         if self.hp <= 0:
             self.hp = 0
             self.die()
@@ -190,6 +192,7 @@ class Person(GravityObject):
             self.velocity.y = self.jump_force
             self.on_ground = False
             self.states.jumping = True
+            sound_manager.play("jump")
 
     def _check_limits(self):
         # Si sale de limites, muere.
@@ -225,6 +228,7 @@ class Person(GravityObject):
             if reach.colliderect(item.rect):
                 item.set_grabbed(True)
                 self.grabbed_item = item
+                sound_manager.play("pickup")
                 return item
         return None
 

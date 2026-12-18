@@ -9,3 +9,8 @@ dist/
 .env
 .venv/
 venv/
+
+# audio intermedios
+*.mid
+*.midi
+*.pdf

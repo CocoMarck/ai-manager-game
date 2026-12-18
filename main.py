@@ -15,12 +15,15 @@ from settings import (
     COLOR_VICTORY,
     FPS,
     MAP_FILE,
+    MUSIC_FILE,
     PLAYER_LIVES,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
+    SFX_DIR,
     TILE_SIZE,
     TITLE,
 )
+from unordered.sound_manager import sound_manager
 
 
 class Game:
@@ -28,6 +31,8 @@ class Game:
 
     def __init__(self):
         pygame.init()
+        sound_manager.init()
+        sound_manager.load_sfx(SFX_DIR)
         pygame.display.set_caption(TITLE)
         self.window = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.RESIZABLE)
         self.screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
@@ -38,6 +43,7 @@ class Game:
         self.state = "playing"  # playing | victory | game_over
         self.camera = None
         self.load_world()
+        sound_manager.play_music(MUSIC_FILE)
 
     def load_world(self):
         # Carga mapa y conecta controladores.
@@ -66,6 +72,7 @@ class Game:
     def reset_for_game_over(self):
         self.load_world()
         self.state = "playing"
+        sound_manager.play_music(MUSIC_FILE)
 
     def handle_events(self):
         for event in pygame.event.get():
@@ -87,6 +94,7 @@ class Game:
     def spawn_player_after_death(self):
         # Maneja vidas y respawn.
         self.player.lives -= 1
+        sound_manager.play("death")
         if self.player.lives > 0:
             self.player.spawn()
             self.player.set_controller(PlayerController(self.player))
@@ -186,6 +194,8 @@ class Game:
         for area in self.victory_areas:
             if area.is_won_by([self.player]) and not self.player.dead:
                 self.state = "victory"
+                sound_manager.stop_music()
+                sound_manager.play("victory")
 
         # Quitar enemigos muertos del grupo de actualizacion visible.
         for enemy in list(self.enemies):

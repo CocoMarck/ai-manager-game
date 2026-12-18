@@ -10,6 +10,10 @@ TITLE = "AI Manager Game"
 TILE_SIZE = 32
 MAP_FILE = "data/maps/default.map"
 
+# Audio
+SFX_DIR = "resources/audio/sfx"
+MUSIC_FILE = "resources/audio/music/battle_theme.ogg"
+
 # Fisica
 GRAVITY = 1800.0
 MAX_FALL_SPEED = 1000.0
