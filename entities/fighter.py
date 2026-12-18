@@ -18,7 +18,7 @@ from settings import (
 class Fighter(Person):
     """Personaje que puede atacar y defender."""
 
-    def __init__(self, x, y, width=28, height=44, color=COLOR_PLAYER, speed=PLAYER_SPEED, max_hp=PLAYER_MAX_HP, weight=1.0):
+    def __init__(self, x, y, width=28, height=44, color=COLOR_PLAYER, speed=PLAYER_SPEED, max_hp=PLAYER_MAX_HP, weight=1.0, config=None):
         super().__init__(x, y, width, height, color=color, speed=speed, max_hp=max_hp, weight=weight)
         self._attack = False
         self._defend = False
@@ -28,6 +28,29 @@ class Fighter(Person):
         self.attack_timer = 0.0
         self.shield_hit_cooldown = 0.0
         self.current_item = Stick()
+        self.using_item = self.current_item.create_using(self)
+        self.config = config
+        if config is not None:
+            self.apply_fighter_config(config)
+
+    def apply_fighter_config(self, config):
+        # Aplica configuracion de nivel/entidad al fighter.
+        self._max_hp = int(config.max_hp)
+        self.hp = self._max_hp
+        self._spawned_hp = self._max_hp
+        self.speed = float(config.speed)
+        self.weight = float(config.weight)
+        self.jump_force = float(config.jump_force)
+        self._max_shield_percentage = float(config.max_shield_percentage)
+        self._shield_percentage = self._max_shield_percentage
+        self.contact_damage = int(config.contact_damage)
+        self.attack_damage = int(config.attack_damage)
+        self.attack_cooldown_base = float(config.attack_cooldown)
+        self.attack_reach = int(config.attack_reach)
+        self.attack_height = int(config.attack_height)
+        self.hurtbox_lifetime = float(config.hurtbox_lifetime)
+        self.vision_range = int(config.vision_range)
+        self.attack_distance = int(config.attack_distance)
         self.using_item = self.current_item.create_using(self)
 
     def collect_controller_input(self):
@@ -68,6 +91,10 @@ class Fighter(Person):
             self.using_item = self.current_item.create_using(self)
         hurtbox = self.using_item.make_hurtbox(self.facing)
         hurtbox.parent = self
+        if hasattr(self, "attack_damage"):
+            hurtbox.damage = self.attack_damage
+        if hasattr(self, "hurtbox_lifetime"):
+            hurtbox.lifetime = self.hurtbox_lifetime
         return hurtbox
 
     def try_grab(self, dropped_items=None, persons=None):
@@ -155,7 +182,8 @@ class Fighter(Person):
 
         # Ataque.
         if self._attack and self.attack_cooldown <= 0 and not defending and self.knockout_timer <= 0:
-            self.attack_cooldown = self.using_item.cooldown
+            cooldown = getattr(self, "attack_cooldown_base", self.using_item.cooldown)
+            self.attack_cooldown = cooldown
             self.attack_timer = ATTACK_DURATION
             if hurtboxes is not None:
                 hurtboxes.add(self.make_attack_hurtbox())

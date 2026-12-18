@@ -13,14 +13,19 @@ class Stick(Item):
     def _make_using(self, owner):
         # El dano escala ligeramente con el peso del portador.
         bonus = max(0, int((owner.weight - 1.0) * 5))
+        base_damage = getattr(owner, "attack_damage", ATTACK_DAMAGE)
+        cooldown = getattr(owner, "attack_cooldown_base", ATTACK_COOLDOWN)
+        reach = getattr(owner, "attack_reach", ATTACK_RANGE)
+        height = getattr(owner, "attack_height", ATTACK_HEIGHT)
+        duration = getattr(owner, "hurtbox_lifetime", HURTBOX_LIFETIME)
         return UsingItem(
             owner,
             name="stick",
-            damage=ATTACK_DAMAGE + bonus,
-            cooldown=ATTACK_COOLDOWN,
-            duration=HURTBOX_LIFETIME,
-            reach=ATTACK_RANGE,
-            height=ATTACK_HEIGHT,
+            damage=int(base_damage) + bonus,
+            cooldown=float(cooldown),
+            duration=float(duration),
+            reach=int(reach),
+            height=int(height),
         )
 
     def _make_dropped(self, x, y):

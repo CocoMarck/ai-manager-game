@@ -8,7 +8,7 @@ TITLE = "AI Manager Game"
 
 # Mapa
 TILE_SIZE = 32
-MAP_FILE = "file.map"
+MAP_FILE = "data/maps/default.map"
 
 # Fisica
 GRAVITY = 1800.0

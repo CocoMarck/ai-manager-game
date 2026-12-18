@@ -1,0 +1,14 @@
+[fighter]
+max_hp = 60
+speed = 150.0
+weight = 0.8
+jump_force = -700.0
+max_shield_percentage = 40.0
+contact_damage = 6
+attack_damage = 10
+attack_cooldown = 0.45
+attack_reach = 24
+attack_height = 20
+hurtbox_lifetime = 0.08
+vision_range = 220
+attack_distance = 32

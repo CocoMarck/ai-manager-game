@@ -37,6 +37,7 @@ class Person(GravityObject):
         self.friction = PLAYER_FRICTION
         self.air_friction = PLAYER_AIR_FRICTION
         self.jump_force = PLAYER_JUMP_FORCE
+        self.contact_damage = 10
         self.facing = 1
 
         self._move_left = False

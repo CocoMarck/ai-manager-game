@@ -4,6 +4,7 @@ from entities.enemy import Enemy
 from entities.fighter import Fighter
 from entities.gravity_object import GravityObject
 from entities.item import Item
+from entities.npc import Npc
 from entities.person import Person
 from entities.player import Player
 from entities.solid import Solid

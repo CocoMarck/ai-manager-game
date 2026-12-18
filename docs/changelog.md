@@ -5,3 +5,6 @@
 - **NUEVO**: `InputMap` incluye `walk`; `PlayerController` usa Shift para caminar.
 - **NUEVO**: `Person` soporta `walk` (menos velocidad) y estado `knockout` (10s inmóvil; se quita por golpe o al quedar en el aire).
 - **NUEVO**: `Fighter` bloquea movimiento mientras defiende; si se rompe el escudo entra en `knockout`.
+- **NUEVO**: Estructura `resources/images`, `resources/sfx`, `data/maps`; mapa por defecto en `data/maps/default.map`.
+- **NUEVO**: `Npc` (`Person`+`NpcController`) y `Enemy` hereda de `Npc`; `Player` aplica `PlayerController` por defecto.
+- **NUEVO**: `FighterConfig` carga TOML (`npc_1..3.toml` aleatorio por enemigo, `player.toml` para player) desde la carpeta del `.map`; si no existen, usa defaults.

@@ -22,16 +22,19 @@ class NpcController(PersonController):
         if person.dead:
             return input_map
 
+        vision_range = getattr(person, "vision_range", ENEMY_VISION_RANGE)
+        attack_range = getattr(person, "attack_distance", ENEMY_ATTACK_RANGE)
+
         # Si hay objetivo cerca, lo persigue.
         if target is not None and not getattr(target, "dead", False):
             dx = target.rect.centerx - person.rect.centerx
             dy = abs(target.rect.centery - person.rect.centery)
             distance = abs(dx)
-            if distance < ENEMY_VISION_RANGE and dy < 120:
+            if distance < vision_range and dy < 120:
                 if distance > 10:
                     input_map.move_left = dx < 0
                     input_map.move_right = dx > 0
-                if distance <= ENEMY_ATTACK_RANGE:
+                if distance <= attack_range:
                     input_map.attack = True
                 # Salto simple si el jugador esta arriba.
                 if target.rect.centery < person.rect.centery - 40 and person.on_ground:

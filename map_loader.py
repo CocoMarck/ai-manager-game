@@ -1,10 +1,13 @@
+import random
+from pathlib import Path
+
 import pygame
 
 from entities.enemy import Enemy
 from entities.player import Player
 from entities.solid import Solid
-from entities.stick import Stick
 from settings import MAP_FILE, TILE_SIZE
+from unordered.fighter_config import FighterConfig
 from unordered.victory import Victory
 
 
@@ -23,11 +26,27 @@ class GameMap:
         self.spawn_x = TILE_SIZE
         self.spawn_y = TILE_SIZE
 
+    def _load_fighter_configs(self):
+        # Busca configs opcionales junto al mapa.
+        base_dir = Path(self.map_file).parent
+        npc_configs = []
+        for index in range(1, 4):
+            path = base_dir / f"npc_{index}.toml"
+            if path.exists():
+                npc_configs.append(FighterConfig.from_toml(path))
+
+        player_config = None
+        player_path = base_dir / "player.toml"
+        if player_path.exists():
+            player_config = FighterConfig.from_toml(player_path)
+        return npc_configs, player_config
+
     def load(self):
         # Lee el mapa como texto UTF-8.
         with open(self.map_file, "r", encoding="utf-8") as file:
             lines = [line.rstrip("\n") for line in file]
 
+        npc_configs, player_config = self._load_fighter_configs()
         self.height = len(lines) * TILE_SIZE
         self.width = max((len(line) for line in lines), default=0) * TILE_SIZE
 
@@ -41,9 +60,10 @@ class GameMap:
                 elif char == "p":
                     self.spawn_x = x
                     self.spawn_y = y
-                    self.player = Player(x, y)
+                    self.player = Player(x, y, config=player_config)
                 elif char == "e":
-                    self.enemies.add(Enemy(x, y))
+                    config = random.choice(npc_configs) if npc_configs else None
+                    self.enemies.add(Enemy(x, y, config=config))
                 elif char == "v":
                     area = Victory(pygame.Rect(x, y, TILE_SIZE, TILE_SIZE))
                     self.victory_areas.add(area)
@@ -51,14 +71,16 @@ class GameMap:
                     continue
 
         if self.player is None:
-            self.player = Player(self.spawn_x, self.spawn_y)
+            self.player = Player(self.spawn_x, self.spawn_y, config=player_config)
 
         # Limites para muerte por caida/salida.
         limits = (-TILE_SIZE * 2, -TILE_SIZE * 4, self.width + TILE_SIZE * 2, self.height + TILE_SIZE * 4)
         self.player.limits = limits
         self.player._spawned_xy = (self.spawn_x, self.spawn_y)
+        self.player.spawn()
         for enemy in self.enemies:
             enemy.limits = limits
             enemy._spawned_xy = (enemy.rect.x, enemy.rect.y)
+            enemy.spawn()
 
         return self
