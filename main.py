@@ -94,6 +94,15 @@ class Game:
             # Al perder todas las vidas, reiniciar juego.
             self.reset_for_game_over()
 
+    def handle_player_death_transition(self, player_was_dead):
+        # Detecta muerte nueva del jugador y aplica respawn/vidas.
+        if player_was_dead or not self.player.dead:
+            return False
+        if hasattr(self.player, "death_body") and self.player.death_body is not None:
+            self.effects.add(self.player.death_body)
+        self.spawn_player_after_death()
+        return True
+
     def process_hurtboxes(self, dt):
         # Aplica dano de hurtboxes activas.
         candidates = [self.player, *[e for e in self.enemies if not e.dead]]
@@ -129,10 +138,7 @@ class Game:
             hurtboxes=self.hurtboxes,
             persons=self.enemies,
         )
-        if not player_was_dead and self.player.dead:
-            if hasattr(self.player, "death_body") and self.player.death_body is not None:
-                self.effects.add(self.player.death_body)
-            self.spawn_player_after_death()
+        if self.handle_player_death_transition(player_was_dead):
             if self.state != "playing":
                 return
 
@@ -148,8 +154,12 @@ class Game:
                 continue
             # Dano por contacto simple.
             if not self.player.dead and enemy.rect.colliderect(self.player.rect):
+                player_was_dead = self.player.dead
                 direction = 1 if self.player.rect.centerx >= enemy.rect.centerx else -1
                 self.player.receive_damage(enemy.contact_damage, (direction * 260.0, -180.0))
+                if self.handle_player_death_transition(player_was_dead):
+                    if self.state != "playing":
+                        return
 
         # Items y efectos.
         for item in list(self.dropped_items):
@@ -160,7 +170,11 @@ class Game:
                 effect.update(dt, self.solids)
 
         # Procesar dano de hurtboxes.
+        player_was_dead = self.player.dead
         self.process_hurtboxes(dt)
+        if self.handle_player_death_transition(player_was_dead):
+            if self.state != "playing":
+                return
 
         # Victoria.
         for area in self.victory_areas:
