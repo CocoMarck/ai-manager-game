@@ -5,11 +5,13 @@ Videojuego de plataformas 2D. Gravedad tipo Mario Bros. Golpes sencillos, con it
 
 Nombre de juego: `AI Manager Game`.
 
+> Esto no es solo un prompt, también es una posible seed de generación de proyecto/videojuego.
+
 ## Code
 - Escrito en `pygame`. Intenta solo usar `pygame`.
 - Mantén el naming, estilo `python`. 
 - Estructura los archivos como bien te convenga.
-- Preferir `exception` directo, a usar un `try`.
+- Preferir `exception`, crash directo, a evitar crash.
 - Comentarios español, código en ingles.
 
 > Recordatorio para el DEV: Pygame, espera de atributos de sprite, `image`, `surf` y `rect`. Evitar remplazar estos atributos de las dependencias.
@@ -25,9 +27,12 @@ Nombre de juego: `AI Manager Game`.
 ```
 controllers/
 entities/
+    area/
+    animation/
 helpers
     frame/
 core/ # No se, capaz las dependencias directas de `render/entities`.
+    audio/
 resources/
     images/
     icons/
@@ -178,19 +183,21 @@ Todo lo que no sea carácter de mapa aceptado, no se cuenta. El limite es eso.
 - `InputMap`: `dataclass` con bools `move_right, move_left, move_down, move_up, walk, jump, grab, attack, defend`.
 
 #### Controllers
-- `PersonController`:
+- `PersonController2D`: `Node2D`
     
     Tiene que detectar que esta adentro de un `Person`, sino `exception`. Guarda a su en atributo privado `_person`.
     
     Función principal, `get_input_map(frame: PersonFrame) -> InputMap`.
 
-- `NpcController`:
-    
-    Hijo de `PersonController`, utiliza `PersonFrame`. para obtener info relevante, establecer el `InputMap`, según esa data. La visión del `Npc`, podría ser los objetos que entran en un `vision` `Area2D`.
+- `NpcController2D`: `PersonController2D`
 
-- `PlayerController`:
+    Utiliza `PersonFrame`. para obtener info relevante, establecer el `InputMap`, según esa data. La visión del `Npc`, podría ser los objetos que entran en un `vision` `Area2D`.
 
-    Hijo de `PersonController`. Super sencillo, establece `InputMap`, según lo presionado en el teclado. Teclas del jugador.
+    Con `vision: Area2D`, para saber donde viven.
+
+- `PlayerController2D`: `PersonController2D`. 
+
+    Super sencillo, establece `InputMap`, según lo presionado en el teclado. Teclas del jugador.
 
 #### Map
 No se. Generalo como te convenga.
@@ -311,6 +318,7 @@ No se. Generalo como te convenga.
 
     Atributos con bind:
     - `visual: Animation2D`, para visual, anims
+    - `controller: PersonController2D`
 
     Atributos stats:
     - `_max_hp`: Vida máxima posible, por defecto `100`.
@@ -326,7 +334,7 @@ No se. Generalo como te convenga.
     - `_move_left, _move_right`: Movimiento horizontal.
 
     Atributos controller:
-    - `controller = PersonController`
+    - `controller: PersonController2D`
     - `_last_frame`: Por cada `frame`, se construye/cambia un `PersonFrame`. Al principio no tiene ninguno.
 
     Métodos controller: 
@@ -368,14 +376,16 @@ No se. Generalo como te convenga.
     - `_attack`: Hace un movimiento de ataque, genera hurtbox. Si tiene `Item`, hace el movimiento de ataque del `Item`.
     - Utiliza `grab` también para arrojar `Person` objects.
 
-- `Npc`: `Person` con `controller` `NpcController`.
+- `Npc`: `Person` con `controller` `NpcController2D`.
 
-- `Player`: `Person` con `controller` `PlayerController`.
+- `Player`: `Person` con `controller` `PlayerController2D`.
 
 - `Enemy`: `Npc` enfocado a hacer daño a `Player`.
 
 #### Map
-- `Victory`: `Area2D`, cuando se detecta objeto `Person`, con `PlayerController` como controller, se gana. Con atribtuto `visual: Node2D`.
+- `Victory`: `Area2D` 
+
+    Con atribtuto `visual: Node2D`. Cuando se detecta objeto `Player` se gana. 
 
 ---
 
