@@ -1,40 +1,33 @@
-from entities.gravity_object import GravityObject
-from helpers.frame.vertical_force_signals import VerticalForceSignals
-from settings import COLOR_ITEM
+from entities.gravity_2d import Gravity2D
 
 
-class DroppedItem(GravityObject):
-    """Item en el suelo que puede ser agarrado y lanzado."""
+class DroppedItem(Gravity2D):
+    """Item en el suelo que puede agarrarse."""
 
-    def __init__(self, x, y, item_factory, width=20, height=20, color=COLOR_ITEM, weight=0.8):
+    def __init__(self, x, y, width, height, color, weight=1.0, using_item_factory=None):
         super().__init__(x, y, width, height, color, weight=weight)
-        self._grabbed = False
-        self.item_factory = item_factory
-        self.returned = item_factory
-        self.throw_cooldown = 0.0
-
-    @property
-    def grabbed(self):
-        return self._grabbed
+        self.using_item_factory = using_item_factory
+        self.grabbed = False
 
     def set_grabbed(self, value):
-        self._grabbed = value
-        if value:
-            self.velocity.x = 0
-            self.velocity.y = 0
+        self.grabbed = bool(value)
 
-    def throw(self, direction, power=420.0):
-        # Lanza el item como proyectil simple.
-        self._grabbed = False
-        self.velocity.x = direction * power
+    def create_using_item(self, owner):
+        # Retorna instancia de UsingItem asociada.
+        if self.using_item_factory is None:
+            return None
+        return self.using_item_factory(owner, self)
+
+    def throw(self, direction, speed=320.0):
+        # Se lanza y vuelve a ser item fisico.
+        self.grabbed = False
+        self.velocity.x = direction * speed
         self.velocity.y = -220.0
-        self.throw_cooldown = 0.15
 
     def update(self, dt, solids):
-        if self.throw_cooldown > 0:
-            self.throw_cooldown -= dt
-        if self._grabbed:
-            return VerticalForceSignals(on_ground=False, hit_ceiling=False, vertical_force=0.0)
+        if self.grabbed:
+            return
         self.apply_gravity(dt)
-        self.velocity.x *= 0.95
-        return self.move_and_collide(dt, solids)
+        self.move_and_collide(dt, solids)
+        if self.on_ground:
+            self.velocity.x *= 0.85

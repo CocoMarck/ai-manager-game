@@ -1,6 +1,6 @@
 from controllers.person_controller import PersonController
+from helpers.input_map import InputMap
 from settings import ENEMY_ATTACK_RANGE, ENEMY_VISION_RANGE
-from unordered.input_map import InputMap
 
 
 class NpcController(PersonController):
@@ -13,7 +13,7 @@ class NpcController(PersonController):
         self.target = None
         self.dt = 0.0
 
-    def get_input_map(self):
+    def get_input_map(self, frame=None):
         self._ensure_person()
         input_map = InputMap()
         person = self.person
@@ -22,7 +22,6 @@ class NpcController(PersonController):
         if person.dead:
             return input_map
 
-        frame = getattr(person, "_last_frame", None)
         on_ground = frame.on_ground if frame is not None else person.on_ground
         vision_range = getattr(person, "vision_range", ENEMY_VISION_RANGE)
         attack_range = getattr(person, "attack_distance", ENEMY_ATTACK_RANGE)

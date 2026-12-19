@@ -1,34 +1,24 @@
-import pygame
-
-from unordered.hurtbox import Hurtbox
-from settings import KNOCKBACK_X, KNOCKBACK_Y
+from entities.node_2d import Node2D
 
 
-class UsingItem:
-    """Representa un item siendo usado por un personaje."""
+class UsingItem(Node2D):
+    """Item en uso (en manos)."""
 
-    def __init__(self, owner, name="item", damage=15, cooldown=0.35, duration=0.1, reach=28, height=20):
+    def __init__(self, owner=None, dropped_item=None, color=(220, 220, 220)):
+        super().__init__(position=(0, 0), size=(18, 6), color=color)
         self.owner = owner
-        self.name = name
-        self.damage = damage
-        self.cooldown = cooldown
-        self.duration = duration
-        self.reach = reach
-        self.height = height
+        self.dropped_item = dropped_item
 
-    def make_hurtbox(self, facing):
-        # Crea una hurtbox frente al usuario.
-        if facing >= 0:
-            x = self.owner.rect.right
-        else:
-            x = self.owner.rect.left - self.reach
-        y = self.owner.rect.centery - self.height // 2
-        rect = pygame.Rect(x, y, self.reach, self.height)
-        return Hurtbox(
-            rect,
-            parent=self.owner,
-            damage=self.damage,
-            knockback=(KNOCKBACK_X * facing, KNOCKBACK_Y),
-            lifetime=self.duration,
-            exception_class_type=(type(self.owner),),
-        )
+    def sync_to_owner(self):
+        if self.owner is None:
+            return
+        offset_x = 16 * getattr(self.owner, "facing", 1)
+        self.rect.center = (self.owner.rect.centerx + offset_x, self.owner.rect.centery + 4)
+
+    def drop(self):
+        # Al soltar, devuelve item dropeado y se elimina.
+        if self.dropped_item is not None:
+            self.dropped_item.set_grabbed(False)
+            self.dropped_item.rect.midbottom = self.owner.rect.midbottom
+        self.kill()
+        return self.dropped_item

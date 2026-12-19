@@ -1,4 +1,4 @@
-from unordered.input_map import InputMap
+from helpers.input_map import InputMap
 
 
 class PersonController:
@@ -14,6 +14,6 @@ class PersonController:
         if self.person is None:
             raise Exception("PersonController requiere estar dentro de un Person")
 
-    def get_input_map(self):
+    def get_input_map(self, frame=None):
         self._ensure_person()
         return InputMap()

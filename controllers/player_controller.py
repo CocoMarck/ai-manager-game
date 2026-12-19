@@ -1,7 +1,7 @@
 import pygame
 
 from controllers.person_controller import PersonController
-from unordered.input_map import InputMap
+from helpers.input_map import InputMap
 
 
 class PlayerController(PersonController):
@@ -10,7 +10,7 @@ class PlayerController(PersonController):
     def __init__(self, person=None):
         super().__init__(person)
 
-    def get_input_map(self):
+    def get_input_map(self, frame=None):
         self._ensure_person()
         keys = pygame.key.get_pressed()
         return InputMap(

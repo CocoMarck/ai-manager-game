@@ -1,9 +1,14 @@
 import pygame
 
+from entities.animation_2d import Animation2D
+from entities.collider_2d import Collider2D
 from entities.death_person import DeathPerson
-from entities.gravity_object import GravityObject
+from entities.gravity_2d import Gravity2D
+from helpers.animation import Animation
+from helpers.animation_controller import AnimationController
 from helpers.frame.person_frame import PersonFrame
 from helpers.frame.person_states import PersonStates
+from helpers.input_map import InputMap
 from settings import (
     COLOR_ENEMY,
     INVULN_TIME,
@@ -17,15 +22,16 @@ from settings import (
     PLAYER_MAX_HP,
     PLAYER_SPEED,
 )
-from unordered.input_map import InputMap
 from unordered.sound_manager import sound_manager
 
 
-class Person(GravityObject):
+class Person(Gravity2D):
     """Personaje base con movimiento, dano y spawn."""
 
     def __init__(self, x, y, width=28, height=44, color=COLOR_ENEMY, speed=PLAYER_SPEED, max_hp=PLAYER_MAX_HP, weight=1.0):
         super().__init__(x, y, width, height, color, weight=weight)
+        self.collider = Collider2D(position=(x, y), size=(width, height), solid=False, parent=self)
+        self.bind_collider(self.collider)
         self.base_width = width
         self.base_height = height
         self.color = color
@@ -65,13 +71,19 @@ class Person(GravityObject):
         self.is_crouching = False
         self.states = PersonStates()
         self.audio_stack = None
+        self.vision = None
+        self.visual = None
+        self._setup_animations()
 
     def load_sprite(self, path):
         # Carga sprite PNG si existe; si no, mantiene figura nativa.
-        self.sprite_path = path
-        image = pygame.image.load(path).convert_alpha()
+        self.sprite_path = str(path)
+        image = pygame.image.load(self.sprite_path)
+        if pygame.display.get_surface() is not None:
+            image = image.convert_alpha()
         self._base_image = pygame.transform.smoothscale(image, (self.base_width, self.base_height))
-        self._refresh_image()
+        self._setup_animations()
+        self._refresh_image(0.0)
 
     def bind_audio(self, sound_manager):
         # Crea pila de audio 2D para este personaje.
@@ -91,25 +103,110 @@ class Person(GravityObject):
                     return result
         sound_manager.play(name, volume=volume, source=self)
 
-    def _refresh_image(self):
-        # Refresca imagen segun direccion y agachado.
+    def _make_anim_frames(self, base, mode="idle", count=4):
+        # Genera frames simples por transformacion (opcion 2) para evitar assets extra.
+        frames = []
+        width, height = base.get_size()
+        for i in range(max(1, count)):
+            frame = base.copy()
+            if mode == "moving":
+                angle = -6 if (i % 2 == 0) else 6
+                frame = pygame.transform.rotate(base, angle)
+            elif mode == "walk":
+                angle = -3 if (i % 2 == 0) else 3
+                frame = pygame.transform.rotate(base, angle)
+            elif mode in ("jumping", "raising"):
+                frame = pygame.transform.scale(base, (max(1, width - 2), min(height + 2, height + 4)))
+            elif mode == "falling":
+                frame = pygame.transform.scale(base, (min(width + 2, width + 4), max(1, height - 2)))
+            elif mode in ("taking_damage", "air_taking_damage", "knockout"):
+                frame = base.copy()
+                tint = pygame.Surface(frame.get_size(), pygame.SRCALPHA)
+                tint.fill((255, 80, 80, 55) if mode != "knockout" else (120, 120, 140, 70))
+                frame.blit(tint, (0, 0), special_flags=pygame.BLEND_RGBA_ADD)
+                if i % 2 == 0:
+                    frame = pygame.transform.rotate(frame, -4)
+            elif mode in ("attack",):
+                frame = pygame.transform.scale(base, (min(width + 3, width + 6), max(1, height - 1)))
+            elif mode in ("defend",):
+                frame = pygame.transform.scale(base, (max(1, width - 1), min(height + 2, height + 3)))
+            else:
+                # idle / air_moving: pequeno pulso vertical.
+                if i % 2 == 0:
+                    frame = pygame.transform.scale(base, (width, max(1, height - 1)))
+            frames.append(frame)
+        return frames
+
+    def _setup_animations(self):
+        # Crea Animation2D bindeado usando la imagen base actual.
+        specs = {
+            "idle": 4,
+            "moving": 4,
+            "walk": 4,
+            "run": 4,
+            "jumping": 2,
+            "raising": 2,
+            "falling": 2,
+            "air_moving": 2,
+            "taking_damage": 2,
+            "air_taking_damage": 2,
+            "knockout": 2,
+            "attack": 2,
+            "defend": 2,
+        }
+        animations = [Animation(name, self._make_anim_frames(self._base_image, name, count), 0.12) for name, count in specs.items()]
+        controller = AnimationController(animations, default_name="idle")
+        if self.visual is None:
+            self.visual = Animation2D(controller, default_name="idle", position=self.rect.topleft)
+            self.bind(self.visual)
+        else:
+            self.visual.animation_controller = controller
+            self.visual.default_name = "idle"
+
+    def _select_animation_name(self):
+        states = self.states
+        if getattr(states, "knockout", False):
+            return "knockout"
+        if getattr(states, "taking_damage", False):
+            return "air_taking_damage" if getattr(states, "in_air", False) else "taking_damage"
+        if getattr(states, "jumping", False) or getattr(states, "raising", False):
+            return "jumping"
+        if getattr(states, "falling", False):
+            return "falling"
+        if getattr(states, "air_moving", False):
+            return "air_moving"
+        if getattr(states, "walk", False):
+            return "walk"
+        if getattr(states, "moving", False):
+            return "moving"
+        return "idle"
+
+    def _refresh_image(self, dt=0.0):
+        # Refresca imagen segun direccion/agachado y estado de animacion.
+        if self.visual is None:
+            base = self._base_image
+        else:
+            base = self.visual.play(dt, self._select_animation_name())
         height = max(20, int(self.base_height * 0.65)) if self.is_crouching else self.base_height
-        image = pygame.transform.smoothscale(self._base_image, (self.base_width, height))
+        image = pygame.transform.smoothscale(base, (self.base_width, height))
         if self.facing < 0:
             image = pygame.transform.flip(image, True, False)
         bottom = self.rect.bottom
         centerx = self.rect.centerx
-        self.image = image
-        self.rect = self.image.get_rect()
+        self.save_surf(image)
         self.rect.centerx = centerx
         self.rect.bottom = bottom
         self.hitbox = self.rect.copy()
+        if self.collider is not None:
+            self.collider.sync_to(self.rect)
+        if self.visual is not None:
+            self.visual.rect.topleft = self.rect.topleft
 
     def collect_controller_input(self):
         # Lee el InputMap del controlador y actualiza flags.
         if self.controller is None:
             return
-        input_map = self.controller.get_input_map()
+        input_map = self.controller.get_input_map(self._last_frame)
         if not isinstance(input_map, InputMap):
             raise Exception("PersonController.get_input_map debe retornar InputMap")
         self._move_left = input_map.move_left
@@ -137,7 +234,7 @@ class Person(GravityObject):
         scale = 0.6 + (amount / 50.0)
         self.velocity.x = knockback[0] * scale if knockback[0] != 0 else (KNOCKBACK_X * scale * (-self.facing))
         self.velocity.y = knockback[1] * scale if knockback[1] != 0 else (KNOCKBACK_Y * min(1.4, scale))
-        sound_manager.play("hurt")
+        self.play_sound("hurt")
         if self.hp <= 0:
             self.hp = 0
             self.die()
@@ -171,14 +268,14 @@ class Person(GravityObject):
         self.grabbed_person = None
         self._grab_pressed = False
         self.is_crouching = False
-        self._refresh_image()
+        self._refresh_image(0.0)
 
     def _apply_crouch_shape(self, crouching):
         # Ajusta tamano visual/hitbox al agacharse.
         if self.is_crouching == crouching:
             return
         self.is_crouching = crouching
-        self._refresh_image()
+        self._refresh_image(0.0)
 
     def _update_horizontal(self, dt):
         # Movimiento horizontal con aceleracion/friccion.
@@ -211,7 +308,7 @@ class Person(GravityObject):
             self.velocity.y = self.jump_force
             self.on_ground = False
             self.states.jumping = True
-            sound_manager.play("jump")
+            self.play_sound("jump")
 
     def _check_limits(self):
         # Si sale de limites, muere.
@@ -219,12 +316,24 @@ class Person(GravityObject):
             return False
         min_x, min_y, max_x, max_y = self.limits
         if self.rect.right < min_x or self.rect.left > max_x or self.rect.top > max_y or self.rect.bottom < min_y:
+            self.hp = 0
             self.die()
             return True
         return False
 
+    def _sync_grabbed_item(self):
+        # Mantiene el item agarrado frente al personaje.
+        if self.grabbed_item is None:
+            return
+        if not self.grabbed_item.alive():
+            self.grabbed_item = None
+            return
+        offset_x = 18 * self.facing
+        offset_y = 6
+        self.grabbed_item.rect.center = (self.rect.centerx + offset_x, self.rect.centery + offset_y)
+
     def try_grab(self, dropped_items=None, persons=None):
-        # Agarra o lanza un item cercano. (Fighter extiende para Person).
+        # Agarra o arroja item cercano.
         if not self._grab:
             self._grab_pressed = False
             return None
@@ -240,7 +349,7 @@ class Person(GravityObject):
 
         if dropped_items is None:
             return None
-        reach = self.rect.inflate(24, 10)
+        reach = self.rect.inflate(20, 10)
         for item in dropped_items:
             if item.grabbed:
                 continue
@@ -251,92 +360,68 @@ class Person(GravityObject):
                 return item
         return None
 
-    def _build_states(self, signals, was_jumping):
-        # Construye estados para animacion/logica.
-        moving = abs(self.velocity.x) > 5
-        taking_damage = self.knockback_timer > 0 or self.invuln_timer > 0.2
-        states = PersonStates()
-        if signals.on_ground:
-            states.walk = self._walk and moving
-            states.moving = moving and not states.walk
-            states.idle = not moving
-            states.taking_damage = taking_damage
-        else:
-            states.air_moving = moving
-            states.falling = self.velocity.y > 40
-            states.raising = self.velocity.y < -40 and not was_jumping
-            states.jumping = was_jumping or (self.velocity.y < -40)
-            states.air_taking_damage = taking_damage
-        return states
+    def build_frame(self, vertical_signals):
+        # Construye frame con info relevante para controladores.
+        states = self.states
+        states.reset()
+        states.knockout = self.knockout_timer > 0
+        states.on_ground = vertical_signals.on_ground
+        states.in_air = not vertical_signals.on_ground
+        states.moving = abs(self.velocity.x) > 1
+        states.walk = states.moving and self._walk
+        states.run = states.moving and not self._walk
+        states.idle = states.on_ground and not states.moving
+        states.taking_damage = self.invuln_timer > 0 and self.knockback_timer > 0
+        states.air_taking_damage = states.in_air and states.taking_damage
+        states.jumping = states.in_air and self.velocity.y < 0
+        states.raising = states.jumping
+        states.falling = states.in_air and self.velocity.y >= 0
+        states.air_moving = states.in_air and states.moving
+        self._last_frame = PersonFrame(
+            x=self.rect.x,
+            y=self.rect.y,
+            hp=self.hp,
+            max_hp=self._max_hp,
+            on_ground=vertical_signals.on_ground,
+            facing=self.facing,
+            velocity_x=self.velocity.x,
+            velocity_y=self.velocity.y,
+            vertical_signals=vertical_signals,
+            states=states,
+        )
+        return self._last_frame
 
     def update(self, dt, solids, dropped_items=None, persons=None):
         if self.dead:
             return None
+
         if self.invuln_timer > 0:
             self.invuln_timer -= dt
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
         if self.knockout_timer > 0:
             self.knockout_timer -= dt
-            # Estar en el aire quita knockout.
-            if not self.on_ground:
-                self.knockout_timer = 0.0
 
-        was_jumping = False
         self.collect_controller_input()
-        if self.knockout_timer > 0:
-            # Knockout: no se puede mover ni actuar.
-            self._move_left = False
-            self._move_right = False
-            self._move_up = False
-            self._jump = False
-            self._grab = False
-            self._walk = False
+        self._apply_crouch_shape(self._move_down and self.on_ground)
 
-        crouch = self._move_down and self.on_ground
-        self._apply_crouch_shape(crouch)
-
-        was_on_ground = self.on_ground
         if self.knockback_timer <= 0 and self.knockout_timer <= 0:
-            jump_pressed = self._jump
             self._update_horizontal(dt)
             self._update_jump()
-            was_jumping = jump_pressed and was_on_ground and not self.on_ground
-        elif self.knockback_timer <= 0:
-            # En knockout aplica friccion para detenerlo.
-            friction = self.friction if self.on_ground else self.air_friction
-            if self.velocity.x > 0:
-                self.velocity.x = max(0, self.velocity.x - friction * dt)
-            elif self.velocity.x < 0:
-                self.velocity.x = min(0, self.velocity.x + friction * dt)
+        else:
+            # Friccion suave durante knockback.
+            self.velocity.x *= 0.92
 
         self.apply_gravity(dt)
-        signals = self.move_and_collide(dt, solids)
-
-        if not signals.on_ground and self.knockout_timer > 0:
-            # Golpe/impulso en aire tambien libera knockout.
-            self.knockout_timer = 0.0
-
-        if self.grabbed_item is not None:
-            # El item agarrado sigue a la mano del personaje.
-            offset_x = 18 * self.facing
-            self.grabbed_item.rect.center = (self.rect.centerx + offset_x, self.rect.centery - 4)
+        vertical_signals = self.move_and_collide(dt, solids)
+        self.states.on_ground = vertical_signals.on_ground
+        if vertical_signals.on_ground:
+            self.states.jumping = False
 
         self.try_grab(dropped_items=dropped_items, persons=persons)
-
+        self._sync_grabbed_item()
         self._check_limits()
-        self.states = self._build_states(signals, was_jumping)
-        self._refresh_image()
-        self._last_frame = PersonFrame(
-            x=self.rect.centerx,
-            y=self.rect.centery,
-            hp=self.hp,
-            max_hp=self._max_hp,
-            on_ground=signals.on_ground,
-            facing=self.facing,
-            velocity_x=self.velocity.x,
-            velocity_y=self.velocity.y,
-            vertical_signals=signals,
-            states=self.states,
-        )
-        return signals
+        frame = self.build_frame(vertical_signals)
+        self._refresh_image(dt)
+        self.sync_binds()
+        return frame

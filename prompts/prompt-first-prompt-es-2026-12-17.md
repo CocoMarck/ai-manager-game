@@ -13,7 +13,7 @@ Videojuego de plataformas 2D. Gravedad tipo Mario Bros. Golpes sencillos, con it
 #### Git
 - Si no esta `git`, no hagas `git init`. Solo menciona que no esta.
 - Rama principal: `main`
-- `.gitignore` texto, con binarios generados por interprete de python.
+- `.gitignore` con lo que no se quiere meter al git.
 
 #### Estructura de carpetas
 - Intenta hacer que cada clase tenga archivo independiente.
@@ -26,6 +26,7 @@ helpers
 unordered/ # Lo que no tiene carpeta especifica.
 resources/
     images/
+    icons/
     audio/
         sfx/
         music/
@@ -37,7 +38,7 @@ tools/ # Scripts phython
 
 ## Game engine
 - Loop delta time.
-- FPS a trabajar: `30`. Pero baste todo en delta, que no te importen los `30` fps
+- FPS a trabajar: `30`. Pero basa todo en delta, que no te importen los `30` fps
 - Resolución por defecto, con escalado permitido: `1280x720`. Trabajar con `16:9`.
 
 ## Juego por defecto
@@ -46,7 +47,7 @@ tools/ # Scripts phython
 - Al perder todas las vidas, reiniciar juego.
 
 ## Icono
-SVG, unicamente rostro de robot rojo malvado con sonrisa grande.
+SVG, unicamente rostro de robot rojo malvado con sonrisa grande. Si ya existe el icono que planeabas hacer, no hagas nada, solo menciona que ya existe.
 
 ## Imágenes/Sprites
 Puedes usar full figuras nativas `pygame`. 
