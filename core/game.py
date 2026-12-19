@@ -8,6 +8,8 @@ from controllers.player_controller import PlayerController
 from core.map_loader import GameMap
 from helpers.camera_follow import CameraFollow
 from settings import (
+    BACKGROUND_FILE,
+    BACKGROUND_TINT,
     COLOR_BG,
     COLOR_HEALTH,
     COLOR_HEALTH_BG,
@@ -46,8 +48,23 @@ class Game:
         self.running = True
         self.state = "playing"  # playing | victory | game_over
         self.camera = None
+        self.background = self._load_background()
         self.load_world()
         sound_manager.play_music(MUSIC_FILE)
+
+    def _load_background(self):
+        # Carga fondo B/N y aplica tinte (por defecto azul cielo clarito).
+        path = Path(BACKGROUND_FILE)
+        if not path.exists():
+            return None
+        image = pygame.image.load(str(path))
+        if pygame.display.get_surface() is not None:
+            image = image.convert_alpha()
+        image = pygame.transform.smoothscale(image, (SCREEN_WIDTH, SCREEN_HEIGHT))
+        tint = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+        tint.fill((*BACKGROUND_TINT, 255))
+        image.blit(tint, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        return image
 
     def load_world(self):
         # Carga mapa y conecta controladores.
@@ -217,7 +234,10 @@ class Game:
         self.camera.update()
 
     def draw_world(self):
-        self.screen.fill(COLOR_BG)
+        if self.background is not None:
+            self.screen.blit(self.background, (0, 0))
+        else:
+            self.screen.fill(COLOR_BG)
 
         # Solidos.
         for solid in self.solids:
@@ -225,8 +245,11 @@ class Game:
 
         # Areas de victoria.
         for area in self.victory_areas:
-            rect = self.camera.apply_rect(area.rect)
-            pygame.draw.rect(self.screen, COLOR_VICTORY, rect, 2)
+            if getattr(area, "image", None) is not None:
+                self.screen.blit(area.image, self.camera.apply(area))
+            else:
+                rect = self.camera.apply_rect(area.rect)
+                pygame.draw.rect(self.screen, COLOR_VICTORY, rect, 2)
 
         # Items.
         for item in self.dropped_items:

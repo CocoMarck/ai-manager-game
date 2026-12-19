@@ -8,9 +8,7 @@ from entities.dropped_item import DroppedItem
 from entities.enemy import Enemy
 from entities.fighter import Fighter
 from entities.gravity_2d import Gravity2D
-from entities.gravity_object import GravityObject
 from entities.hurtbox_2d import Hurtbox2D
-from entities.item import Item
 from entities.node_2d import Node2D
 from entities.npc import Npc
 from entities.person import Person
@@ -31,9 +29,7 @@ __all__ = [
     "Enemy",
     "Fighter",
     "Gravity2D",
-    "GravityObject",
     "Hurtbox2D",
-    "Item",
     "Node2D",
     "Npc",
     "Person",

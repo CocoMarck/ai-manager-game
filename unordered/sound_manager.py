@@ -39,7 +39,7 @@ class SoundManager:
 
     def create_audio_stack(self, source=None, names=None, base_volume=1.0):
         # Crea un AudioStack2D con sonidos precargados.
-        from unordered.audio_stack_2d import AudioStack2D
+        from entities.audio_stack_2d import AudioStack2D
 
         stack = AudioStack2D(camera=self.camera, source=source)
         selected = names if names is not None else self.sounds.keys()

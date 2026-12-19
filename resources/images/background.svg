@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2f2f2"/>
+      <stop offset="55%" stop-color="#bdbdbd"/>
+      <stop offset="100%" stop-color="#5a5a5a"/>
+    </linearGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <ellipse cx="980" cy="120" rx="180" ry="70" fill="#e6e6e6" opacity="0.35"/>
+  <ellipse cx="260" cy="170" rx="220" ry="80" fill="#f0f0f0" opacity="0.25"/>
+  <path d="M0 470 L120 360 L260 430 L420 300 L620 450 L820 320 L1040 420 L1280 340 L1280 720 L0 720 Z" fill="#8a8a8a" opacity="0.35"/>
+  <path d="M0 560 L140 500 L320 540 L520 470 L700 540 L900 480 L1120 530 L1280 500 L1280 720 L0 720 Z" fill="#6f6f6f" opacity="0.35"/>
+  <rect y="560" width="1280" height="160" fill="#4a4a4a" opacity="0.25"/>
+  <rect width="1280" height="720" fill="url(#haze)"/>
+</svg>

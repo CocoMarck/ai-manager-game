@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import pygame
 
 from entities.gravity_2d import Gravity2D
+from entities.node_2d import Node2D
 
 
 class DeathPerson(Gravity2D):
@@ -12,6 +15,23 @@ class DeathPerson(Gravity2D):
         self.velocity.y = -260
         self.life_time = life_time
         self.age = 0.0
+        self.visual = Node2D(position=(x, y), surf=self._build_surface(width, height, facing))
+        self.save_surf(self.visual.surf.copy())
+        self.bind(self.visual)
+
+    def _build_surface(self, width, height, facing):
+        sprite_path = Path("resources/images/death_person.png")
+        if sprite_path.exists():
+            image = pygame.image.load(str(sprite_path))
+            if pygame.display.get_surface() is not None:
+                image = image.convert_alpha()
+            image = pygame.transform.smoothscale(image, (width, height))
+            if facing < 0:
+                image = pygame.transform.flip(image, True, False)
+            return image
+        surf = pygame.Surface((width, height), pygame.SRCALPHA)
+        surf.fill((120, 120, 130))
+        return surf
 
     def update(self, dt, solids):
         # Cae y desaparece luego de un tiempo.

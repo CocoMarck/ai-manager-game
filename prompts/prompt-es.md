@@ -72,6 +72,11 @@ Hacer `archivos.svg`, y pasarlos a `archivos.png` con `inkscape`.
 
 No borres los `svg`. También son recursos de importancia.
 
+#### Fondo de juego
+Siempre color blanco y negro, sin color.
+
+Degradado simple, 16:9, SVG; a png `1280x720`.
+
 #### Animaciones
 
 - Opción 1:
@@ -371,6 +376,11 @@ No se. Generalo como te convenga.
 
 #### Map
 - `Victory`: `Area2D`, cuando se detecta objeto `Person`, con `PlayerController` como controller, se gana. Con atribtuto `visual: Node2D`.
+
+---
+
+## Fondo de juego
+Si existe imgen de fondo usarla, se asume que es blanco y negro, por lo que se le puede cambiar el color con `pygame`. Por defecto, colorear a azul cielo clarito.
 
 ---
 

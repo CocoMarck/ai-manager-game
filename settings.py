@@ -13,6 +13,8 @@ MAP_FILE = "data/maps/default.map"
 # Audio
 SFX_DIR = "resources/audio/sfx"
 MUSIC_FILE = "resources/audio/music/battle_theme.ogg"
+BACKGROUND_FILE = "resources/images/background.png"
+BACKGROUND_TINT = (170, 210, 255)
 
 # Fisica
 GRAVITY = 1800.0
