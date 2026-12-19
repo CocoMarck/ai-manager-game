@@ -55,6 +55,7 @@ z_unordered/ # Lo que no tiene carpeta especifica.
 - Resolución por defecto, con escalado permitido: `1280x720`. Trabajar con `16:9`.
 - Tile size: `32px`.
 
+
 ---
 
 ## Juego por defecto
@@ -70,7 +71,7 @@ z_unordered/ # Lo que no tiene carpeta especifica.
 - Si ya existe un recurso que planeabas hacer, descarta hacerlo, y mencionado.
 
 ### Iconos
-- Logo: `SVG`, unicamente rostro de robot rojo malvado con sonrisa grande. Si ya existe el icono que planeabas hacer, no hagas nada, solo menciona que ya existe.
+- Logo: `SVG`, unicamente rostro de robot rojo malvado con sonrisa grande.
 
 ### Imágenes/Sprites
 Si prefieres puedes usar full figuras nativas `pygame`. Pero guardalas en un `temp_game_surfaces.py`.
@@ -82,32 +83,32 @@ No borres los `svg`. También son recursos de importancia.
 #### Fondo de juego
 Siempre color blanco y negro, sin color.
 
-Degradado simple, 16:9, SVG; a png `1280x720`.
+Degradado simple, `16:9`, SVG a png; `1280x720`.
 
 #### Animaciones
 
 - Opción 1:
     
-    Puedes hacer animaciones de max 16 cuadros. Haz el `svg`, y despues pasalo a png con `inkscape`.
+    Puedes hacer animaciones de max 16 cuadros. Haz el `svg`, y después pásalo a png con `inkscape`.
 
 - Opción 2:
 
     Puedes hacer rotación de la misma imagen. Y que cada cambio de rotación sea un cuadro.
 
 ### Sonidos
-Dale enfoque a los `SFX`, la música puede esperar si se te hace muy difícil.
-
-Si ya existen los archivos que planeabas hacer, no hacer nada, solo mencionar que ya existen.
+Dale enfoque a los `SFX`.
 
 #### Formato
 - `SFX`: formato `wav`.
 - `Música`: formato `ogg`.
 
-#### Herramientas
-- Utiliza `lilypond` code para componer MIDI. Para la música
-- Utiliza `timidity` para sintetizar los MIDI.
+#### Herramientas SFX
 - Puedes utilizar síntesis de audio con Python para generar efectos que no sean musicales. `math, random, wave, struct, array`, ya tu sabe.
 - Que el `.gitignore` no almacene MIDI, PDF, solo el audio y el `.ly`.
+
+#### Herramientas Música
+- Utiliza `lilypond` code para componer MIDI. Para la música
+- Utiliza `timidity` para sintetizar los MIDI.
 
 #### SFX
 Es preferible tres variaciones de sonido.
@@ -117,7 +118,13 @@ Sonidos como: Pasos, saltar, golpear, recibir daño, Morir, Recoger Items, Victo
 Si haces scripts python para gen de SFX, guárdalos en `tools`.
 
 #### Música
-Música sencilla, para peleas, ritmo rápido, y drum and bass. Lista para loop.
+- Intenta mantener la música teóricamente correcta
+- Duración de música sugeridas; 30-120 seg. (Opcional)
+- Lista para loop.
+
+1. Para peleas, drum and bass de ritmo rápido. Lista para loop.
+2. Para menu, melodía simple, ritmo relajado.
+3. Para huida, melodía rápida con delay, con intención de quitar enfoque.
 
 ---
 ## Data game
@@ -142,7 +149,45 @@ sssssssssssssssss
 
 ---
 
-## Clases No Pygame
+## Clases espeak
+#### Espeak
+- `EspeakManager`
+    
+    Sencillo, se enfoca a reproducir audio espeak. 
+    
+    Usos:
+    - Se usara in game, para que la AI diga cosas mientras se juega.
+    - Se usara para que los diálogos de juego de `Npc`, o `Player`.
+
+    Atributos:
+    - `volume: float`, base `1.0`.
+
+    Métodos:
+    - `play(text: str)`
+
+## Clases python nativas
+
+#### Dependencia Física (conceptual no probado)
+- `PhysicsStats`
+    
+    Información genérica de física. Referente a `Gravity2D`
+
+- `PersonPhysicsStats`: `PhysicsStats`. Física de un `Person`.
+
+    Información de física de person. Salto.
+
+- `JumpReach` data
+
+- clase estática `Physics`:
+
+    > Misión: Saber altura máxima de salto, y distancia horizontal máxima de salto.
+
+    Preferible que esta clase jale sin `import pygame`, para que la AI no tenga muchos problemas para usarla.
+    
+    - La física avanza con paso fijo `PHYSICS_STEP = 1/120`s (acumulando `dt`).
+    - La lógica de gravedad y movimiento vive en funciones puras (sin pygame).
+    - `calculate_jump_reach(stats)` -> `JumpReach` simula un salto con esas mismas funciones y devuelve `max_height_tiles`, `max_gap_tiles` y `air_time`. Nunca se escribe a mano.
+    - El validador de niveles y el generador de la AI usan esta función para decidir alturas y huecos.
 
 #### Map
 - `MapData`: `dataclass`
@@ -185,7 +230,7 @@ sssssssssssssssss
     > Para animaciones
     - En piso: `idle, moving, walk, taking_damage`
     - En aire: `air_moving, falling, raising, jumping, air_taking_damage`
-    > `raising` es cuando esta en subiendo, pero haber saltado.
+    > `raising` es cuando esta en subiendo, pero sin haber saltado.
 
 
 - `PersonFrame`: 
@@ -201,7 +246,14 @@ sssssssssssssssss
 No se. Generalo como te convenga.
 
 #### Configs nivel entidad
-- `FighterConfig`: 
+- `PersonConfig`:
+
+    Data que se escribe al leer un `toml` con datos concretos. Información que se puede poner en los `Person`.
+    
+    Atributos:
+    - `PersonPhysicsStats`
+
+- `FighterConfig`: `PersonConfig`.
     
     Data que se escribe al leer un `toml` con datos concretos. Información que se puede poner en los `Fighter`. 
 
@@ -339,6 +391,9 @@ No se. Generalo como te convenga.
     Atributos input, puros bool:
     - `_move_left, _move_right, _move_down, _move_up, _walk, _jump, _grab`.
 
+    Atributos flag:
+    - `_taken` -> cuando eres agarrado.
+
     Atributos con bind:
     - `visual: Animation2D`, para visual, anims
     - `controller: PersonController2D`
@@ -354,9 +409,9 @@ No se. Generalo como te convenga.
     - `hp` y `_spawned_hp`: Vida actual (en spawn es `_max_hp`), y vida de spawn.
     - `_spawned_xy`, se usa para su `respawn`.
 
-    Que hace el input:
-    - `_walk`: Activo, se pone a caminar, menor velocidad horizontal. En `false` alcanza su velocidad máxima, `run`.
+    Atributos flags input:
     - `_grab`: Por defecto solo sirve para agarrar `DroppedItem`, y aventar `UsingItem`.
+    - `_walk`: Activo, se pone a caminar; menor velocidad horizontal. En `false` alcanza su velocidad máxima, `run`.
     - `_jump`: Salta.
     - `_move_down`: Permite agacharse, activo multiplica x2 su fuerza vertical.
     - `_move_up`: Acciones arriba, por defecto solo mira arriba.
@@ -385,18 +440,11 @@ No se. Generalo como te convenga.
     - `respawn`: Reiniciar contadores, poner aceleración `xy` en 0. eliminar cooldowns, knockout, etc, resetiar todo.
 
     Notas sobre states:
-    - `knockout` state: Cuando se esta en este estado, estas 10 segundo sin poder moverte, un golpe o estar en el aire, te quita el `knockout`.
+    - `knockout` state: Cuando se esta en este estado, estas 10 segundos sin poder moverte, un golpe o estar en el aire, te quita el `knockout`.
 
 - `Fighter`: `Person`, 
 
-
-    Atributos movimientos:
-    - flags privados `_attack, _defend, _shield_percentage`.
-
-    Atributos shield:
-    - `_max_shield_percentage`, por defecto `100`.
-    - `_shield_percentage`: Se carga solo hasta `_max_shield_percentage`. Solo cuando no se esta defendiendo, cuando se defiende o es golpeada la defensa se desgasta.
-    
+    Atributos flags movimientos:
     - `_defend`: 
         
         Protege siempre y cuando shield sea `> 0`, tiene cooldown por cada golpe recibido. Cada que se usa, se ve el escudo, de manera traslucida.
@@ -404,11 +452,20 @@ No se. Generalo como te convenga.
         Mientras se usa el escudo no se puede mover.
 
         Cuando se rompe el escudo, pasa a quedarse inmóvil como castigo `knockout`.
-
     
-    Explicación de movimientos:
     - `_attack`: Hace un movimiento de ataque, genera hurtbox. Si tiene `Item`, hace el movimiento de ataque del `Item`.
+
+    Atributos shield:
+    - `_max_shield_percentage`, por defecto `100`.
+    - `_shield_percentage`: Se carga solo hasta `_max_shield_percentage`. Solo cuando no se esta defendiendo, cuando se defiende o es golpeada la defensa se desgasta.
+    
+    Uso de movimientos de `Person`:
+    
     - Utiliza `grab` también para arrojar `Person` objects.
+
+        Especifico para `Person`:
+        - Si pasa `x` tiempo suelta lo suelta. Con los `UsingItem` no pasa.
+
 
 - `Npc`: `Person` con `controller` `NpcController2D`.
 
@@ -420,6 +477,16 @@ No se. Generalo como te convenga.
 - `Victory`: `Area2D` 
 
     Con atributo `visual: Node2D`. Cuando se detecta objeto `Player` se gana. 
+
+- `Sign`: `Node2D`
+
+    Atributos:
+    - `speak: bool`
+    - `message: str` Si no hay texto de `message` crash.
+
+    Métodos:
+    - Al usarse, podir reproducir con `espeak` el texto, solo si `speak` es cierto.
+    - Al usarse, pedir mostrar texto en pantalla.
 
 ---
 

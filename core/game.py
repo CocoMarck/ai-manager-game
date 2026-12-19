@@ -37,7 +37,7 @@ class Game:
         sound_manager.init()
         sound_manager.load_sfx(SFX_DIR)
         pygame.display.set_caption(TITLE)
-        icon_path = "resources/images/icon.png"
+        icon_path = "resources/icons/logo.png"
         if Path(icon_path).exists():
             pygame.display.set_icon(pygame.image.load(icon_path))
         self.window = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.RESIZABLE)
