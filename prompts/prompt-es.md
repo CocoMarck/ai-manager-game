@@ -160,7 +160,8 @@ Si haces scripts python para gen de SFX, guárdalos en `tools`.
 
 1. Para peleas, drum and bass de ritmo rápido. Lista para loop.
 2. Para menu, melodía simple, ritmo relajado.
-3. Para huida, melodía rápida con delay, con intención de quitar enfoque.
+3. Para escape, melodía rápida con delay, con intención de quitar enfoque.
+4. Para victoria, para motivar y felicitar al jugador.
 
 ---
 ## Data game
@@ -278,7 +279,7 @@ sssssssssssssssss
 ##### Music
 - `MusicState`
     
-    Un enum simple: `MENU, EXPLORE, FIGHT, VICTORY, DEATH, FLIGHT`
+    Un enum simple: `MENU, EXPLORE, FIGHT, VICTORY, DEATH, ESCAPE`
 
 - `MusicManager`
 
@@ -293,7 +294,7 @@ sssssssssssssssss
     4. Silencio de 30-120 segundos. Probabilidades `50, 30, 20`.
     5. Gameplay default. `EXPLORE`.
     6. Player <= 80% de vida. Probabilidad del 50%. `FIGHT`.
-    7. Player <= 50% de vida. `FLIGHT`.
+    7. Player <= 50% de vida. `ESCAPE`.
 
 
 #### Dependencias Juego
@@ -442,11 +443,11 @@ Aca lo que lo que se podrá configurar, sin codear.
 ##### Juego Items
 - `DroppedStick`: `DroppedItem`
 
-    `returned` `UsingStick`
+    `using_item` `UsingStick`
 
 - `UsingStick`: `UsingItem`
 
-    `returned` `DroppedItem`
+    `dropped_item` `DroppedStick`
 
 
 ##### Juego Characters
@@ -564,7 +565,7 @@ Aca lo que lo que se podrá configurar, sin codear.
     Métodos:
     - Al usarse, pedir mostrar texto en pantalla.
 
-- `ElectronicSign`: `Node2D`
+- `ElectronicSign`: `Sign`
 
     Metodos
     - Al usarse, podir reproducir el texto con `EspeakManager`.
