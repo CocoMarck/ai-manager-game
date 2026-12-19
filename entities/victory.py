@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pygame
 
-from controllers.player_controller import PlayerController
+from entities.controllers.player_controller_2d import PlayerController2D
 from entities.area_2d import Area2D
 from entities.node_2d import Node2D
 
@@ -33,6 +33,6 @@ class Victory(Area2D):
     def is_won_by(self, persons):
         for person in self.update_detection(persons):
             controller = getattr(person, "controller", None)
-            if isinstance(controller, PlayerController) and not person.dead:
+            if isinstance(controller, PlayerController2D) and not person.dead:
                 return True
         return False

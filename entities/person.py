@@ -5,7 +5,7 @@ from entities.collider_2d import Collider2D
 from entities.death_person import DeathPerson
 from entities.gravity_2d import Gravity2D
 from helpers.animation import Animation
-from helpers.animation_controller import AnimationController
+from controllers.animation_controller import AnimationController
 from helpers.frame.person_frame import PersonFrame
 from helpers.frame.person_states import PersonStates
 from helpers.input_map import InputMap
@@ -21,6 +21,8 @@ from settings import (
     PLAYER_JUMP_FORCE,
     PLAYER_MAX_HP,
     PLAYER_SPEED,
+    RESPAWN_DELAY,
+    STEP_INTERVAL,
 )
 from unordered.sound_manager import sound_manager
 
@@ -71,8 +73,12 @@ class Person(Gravity2D):
         self.is_crouching = False
         self.states = PersonStates()
         self.audio_stack = None
-        self.vision = None
         self.visual = None
+        self._step_distance = 0.0
+        self.step_interval = STEP_INTERVAL
+        self._respawn_delay = RESPAWN_DELAY
+        self._respawn_timer = 0.0
+        self._pending_respawn = False
         self._setup_animations()
 
     def load_sprite(self, path):
@@ -96,11 +102,13 @@ class Person(Gravity2D):
         # Reproduce SFX espacial por entidad.
         if self.audio_stack is not None:
             audio = self.audio_stack.get(name)
+            if audio is None and hasattr(sound_manager, "resolve_sound_name"):
+                audio = self.audio_stack.get(sound_manager.resolve_sound_name(name))
             if audio is not None:
                 audio.base_volume = volume
-                result = self.audio_stack.play(name)
-                if result is not None:
-                    return result
+                audio.set_source(self)
+                audio.play()
+                return
         sound_manager.play(name, volume=volume, source=self)
 
     def _make_anim_frames(self, base, mode="idle", count=4):
@@ -206,6 +214,8 @@ class Person(Gravity2D):
         # Lee el InputMap del controlador y actualiza flags.
         if self.controller is None:
             return
+        if hasattr(self.controller, "sync_to_person"):
+            self.controller.sync_to_person()
         input_map = self.controller.get_input_map(self._last_frame)
         if not isinstance(input_map, InputMap):
             raise Exception("PersonController.get_input_map debe retornar InputMap")
@@ -218,9 +228,17 @@ class Person(Gravity2D):
         self._grab = input_map.grab
 
     def set_controller(self, controller):
+        # Bindea controlador Node2D al personaje.
+        if self.controller is not None and hasattr(self, "unbind"):
+            self.unbind(self.controller)
         self.controller = controller
         if controller is not None:
-            controller.person = self
+            if hasattr(controller, "attach_person"):
+                controller.attach_person(self)
+            else:
+                controller.person = self
+            if hasattr(self, "bind"):
+                self.bind(controller)
 
     def receive_damage(self, amount, knockback=(0, 0)):
         # Aplica dano con invulnerabilidad temporal y knockback segun dano.
@@ -254,12 +272,25 @@ class Person(Gravity2D):
         self.kill()
         return self.death_body
 
+    def request_respawn(self, delay=None):
+        # Pide respawn con delay (usado por NPC/juego).
+        self._pending_respawn = True
+        self._respawn_timer = self._respawn_delay if delay is None else max(0.0, float(delay))
+
+    def respawn(self):
+        # Reinicia contadores/estado completo.
+        self.spawn()
+
     def spawn(self):
         # Reinicia estado base del personaje.
         self.dead = False
+        self._pending_respawn = False
+        self._respawn_timer = 0.0
         self.hp = self._spawned_hp
         self.rect.topleft = self._spawned_xy
         self.velocity.update(0, 0)
+        self.vertical_force = 0.0
+        self.on_ground = False
         self.invuln_timer = 0.0
         self.knockback_timer = 0.0
         self.knockout_timer = 0.0
@@ -267,7 +298,16 @@ class Person(Gravity2D):
         self.grabbed_item = None
         self.grabbed_person = None
         self._grab_pressed = False
+        self._step_distance = 0.0
         self.is_crouching = False
+        self._move_left = False
+        self._move_right = False
+        self._move_down = False
+        self._move_up = False
+        self._walk = False
+        self._jump = False
+        self._grab = False
+        self.states.reset()
         self._refresh_image(0.0)
 
     def _apply_crouch_shape(self, crouching):
@@ -308,6 +348,7 @@ class Person(Gravity2D):
             self.velocity.y = self.jump_force
             self.on_ground = False
             self.states.jumping = True
+            self._step_distance = 0.0
             self.play_sound("jump")
 
     def _check_limits(self):
@@ -320,6 +361,18 @@ class Person(Gravity2D):
             self.die()
             return True
         return False
+
+    def _update_step_sound(self, dt):
+        # Reproduce pasos solo cuando esta en piso y avanzando.
+        moving_on_floor = self.on_ground and abs(self.velocity.x) > 10 and self.knockout_timer <= 0
+        if not moving_on_floor:
+            self._step_distance = 0.0
+            return
+        self._step_distance += abs(self.velocity.x) * dt
+        interval = max(8.0, float(self.step_interval))
+        while self._step_distance >= interval:
+            self._step_distance -= interval
+            self.play_sound("step", volume=0.25 if self._walk else 0.35)
 
     def _sync_grabbed_item(self):
         # Mantiene el item agarrado frente al personaje.
@@ -393,6 +446,10 @@ class Person(Gravity2D):
 
     def update(self, dt, solids, dropped_items=None, persons=None):
         if self.dead:
+            if self._pending_respawn:
+                self._respawn_timer -= dt
+                if self._respawn_timer <= 0:
+                    self.respawn()
             return None
 
         if self.invuln_timer > 0:
@@ -420,6 +477,7 @@ class Person(Gravity2D):
 
         self.try_grab(dropped_items=dropped_items, persons=persons)
         self._sync_grabbed_item()
+        self._update_step_sound(dt)
         self._check_limits()
         frame = self.build_frame(vertical_signals)
         self._refresh_image(dt)

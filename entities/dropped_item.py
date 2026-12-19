@@ -1,3 +1,5 @@
+import pygame
+
 from entities.gravity_2d import Gravity2D
 
 
@@ -8,6 +10,17 @@ class DroppedItem(Gravity2D):
         super().__init__(x, y, width, height, color, weight=weight)
         self.using_item_factory = using_item_factory
         self.grabbed = False
+        self.sprite_path = None
+        self._base_image = self.image.copy()
+
+    def load_sprite(self, path):
+        # Carga sprite PNG para el item.
+        self.sprite_path = str(path)
+        image = pygame.image.load(self.sprite_path)
+        if pygame.display.get_surface() is not None:
+            image = image.convert_alpha()
+        self._base_image = pygame.transform.smoothscale(image, (self.rect.width, self.rect.height))
+        self.save_surf(self._base_image.copy())
 
     def set_grabbed(self, value):
         self.grabbed = bool(value)

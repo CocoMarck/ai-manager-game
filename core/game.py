@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pygame
 
-from controllers.npc_controller import NpcController
-from controllers.player_controller import PlayerController
+from entities.controllers.npc_controller_2d import NpcController2D
+from entities.controllers.player_controller_2d import PlayerController2D
 from core.map_loader import GameMap
 from helpers.camera_follow import CameraFollow
 from settings import (
@@ -72,7 +72,7 @@ class Game:
         self.player = self.game_map.player
         self.player.lives = PLAYER_LIVES
         self.player.spawn()
-        self.player.set_controller(PlayerController(self.player))
+        self.player.set_controller(PlayerController2D(self.player))
 
         self.solids = self.game_map.solids
         self.enemies = self.game_map.enemies
@@ -82,7 +82,7 @@ class Game:
         self.hurtboxes = pygame.sprite.Group()
 
         for enemy in self.enemies:
-            enemy.set_controller(NpcController(enemy))
+            enemy.set_controller(NpcController2D(enemy))
 
         world_w = max(self.game_map.width, SCREEN_WIDTH)
         world_h = max(self.game_map.height, SCREEN_HEIGHT)
@@ -122,7 +122,7 @@ class Game:
         sound_manager.play("death")
         if self.player.lives > 0:
             self.player.spawn()
-            self.player.set_controller(PlayerController(self.player))
+            self.player.set_controller(PlayerController2D(self.player))
         else:
             # Al perder todas las vidas, reiniciar juego.
             self.reset_for_game_over()
@@ -161,9 +161,8 @@ class Game:
             if enemy.controller is not None:
                 enemy.controller.target = self.player
                 enemy.controller.dt = dt
-            # Sincroniza vision (Area2D) al enemigo.
-            if hasattr(enemy, "vision") and enemy.vision is not None:
-                enemy.vision.rect.center = enemy.rect.center
+                if hasattr(enemy.controller, "sync_to_person"):
+                    enemy.controller.sync_to_person()
 
         # Actualiza jugador y enemigos.
         player_was_dead = self.player.dead
@@ -225,10 +224,15 @@ class Game:
                 sound_manager.stop_music()
                 sound_manager.play("victory")
 
-        # Quitar enemigos muertos del grupo de actualizacion visible.
+        # Limpiar enemigos muertos (sin respawn por ahora).
         for enemy in list(self.enemies):
-            if enemy.dead:
+            if enemy.dead and not getattr(enemy, "_pending_respawn", False):
                 self.enemies.remove(enemy)
+            elif enemy.dead and getattr(enemy, "_pending_respawn", False):
+                # Permite respawn futuro si se reactiva manualmente.
+                enemy.update(dt, self.solids)
+                if not enemy.dead:
+                    self.enemies.add(enemy)
 
         self.camera.set_target(self.player)
         self.camera.update()

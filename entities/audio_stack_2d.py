@@ -29,6 +29,14 @@ class AudioStack2D(Node2D):
     def play(self, name):
         audio = self._audios.get(name)
         if audio is None:
+            # Fallback por prefijo (variantes step_1/2/3).
+            import random
+
+            prefix = f"{name}_"
+            variants = [key for key in self._audios.keys() if key.startswith(prefix)]
+            if variants:
+                audio = self._audios.get(random.choice(sorted(variants)))
+        if audio is None:
             return None
         audio.set_source(self.source)
         audio.camera = self.camera

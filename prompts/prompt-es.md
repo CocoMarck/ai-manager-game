@@ -14,7 +14,7 @@ Nombre de juego: `AI Manager Game`.
 - Preferir `exception`, crash directo, a evitar crash.
 - Comentarios español, código en ingles.
 
-> Recordatorio para el DEV: Pygame, espera de atributos de sprite, `image`, `surf` y `rect`. Evitar remplazar estos atributos de las dependencias.
+> Recordatorio para el DEV: Pygame, espera de atributos de sprite, `image`, y `rect`. Evitar remplazar estos atributos de las dependencias.
 
 #### Git
 - Si no esta `git`, no hagas `git init`. Solo menciona que no esta.
@@ -25,13 +25,15 @@ Nombre de juego: `AI Manager Game`.
 - Intenta hacer que cada clase tenga archivo independiente.
 - La data es importante separarla.
 ```
-controllers/
+controllers/ # Controllers que no son `pygame.Sprite`.
 entities/
     area/
     animation/
-helpers
+    audio/
+    controllers/ # Controles, que son `pygame.Sprite` también.
+helpers/
     frame/
-core/ # No se, capaz las dependencias directas de `render/entities`.
+core/ # No se, capaz las dependencias no pygame de `entities`.
     audio/
 resources/
     images/
@@ -108,7 +110,9 @@ Si ya existen los archivos que planeabas hacer, no hacer nada, solo mencionar qu
 - Que el `.gitignore` no almacene MIDI, PDF, solo el audio y el `.ly`.
 
 #### SFX
-Saltar, golpear, recibir daño, Morir, Recoger Items, Victoria.
+Es preferible tres variaciones de sonido.
+
+Sonidos como: Pasos, saltar, golpear, recibir daño, Morir, Recoger Items, Victoria.
 
 Si haces scripts python para gen de SFX, guárdalos en `tools`.
 
@@ -116,8 +120,10 @@ Si haces scripts python para gen de SFX, guárdalos en `tools`.
 Música sencilla, para peleas, ritmo rápido, y drum and bass. Lista para loop.
 
 ---
+## Data game
+Que información especifica para este juego hay.
 
-## Mapa data conceptual
+#### Map
 Un `file_name.map`, un texto `utf-8`.
 - `.`: Espacio en cuadricula.
 - `p`: Player.
@@ -134,11 +140,20 @@ p.........e....v.
 sssssssssssssssss
 ```
 
-Todo lo que no sea carácter de mapa aceptado, no se cuenta. El limite es eso.
-
 ---
 
 ## Clases No Pygame
+
+#### Map
+- `MapData`: `dataclass`
+- `MapParser`: Lee el `.map` y devuelve un `MapData`. Solo acepta limitada cantidad caracteres especificados en code.
+
+- `MapBuilder`: 
+    
+    Convierte `MapData` en entidades. Celda `(c, r)` esta en `c*tile_size, r*tile_size)`, origen, arriba a la izquierda.
+
+- Calcula límites del mapa, según min y max pos `xy`.
+
 #### Animation
 - `Animation`:
     
@@ -182,32 +197,21 @@ Todo lo que no sea carácter de mapa aceptado, no se cuenta. El limite es eso.
 #### Dependencias Juego
 - `InputMap`: `dataclass` con bools `move_right, move_left, move_down, move_up, walk, jump, grab, attack, defend`.
 
-#### Controllers
-- `PersonController2D`: `Node2D`
-    
-    Tiene que detectar que esta adentro de un `Person`, sino `exception`. Guarda a su en atributo privado `_person`.
-    
-    Función principal, `get_input_map(frame: PersonFrame) -> InputMap`.
-
-- `NpcController2D`: `PersonController2D`
-
-    Utiliza `PersonFrame`. para obtener info relevante, establecer el `InputMap`, según esa data. La visión del `Npc`, podría ser los objetos que entran en un `vision` `Area2D`.
-
-    Con `vision: Area2D`, para saber donde viven.
-
-- `PlayerController2D`: `PersonController2D`. 
-
-    Super sencillo, establece `InputMap`, según lo presionado en el teclado. Teclas del jugador.
-
 #### Map
 No se. Generalo como te convenga.
 
 #### Configs nivel entidad
-- `FighterConfig`: Leer un `toml` con datos concretos. Información que se puede poner en los `Npc` que son `Fighter`, no solo `Person`. 
+- `FighterConfig`: 
+    
+    Data que se escribe al leer un `toml` con datos concretos. Información que se puede poner en los `Fighter`. 
 
+- `StickConfig`: 
+    
+    Data que se escribe Leer un `toml` con datos concretos. Información que se puede poner en los `Stick`.
 ---
 
 ## Clases Pygame
+
 ##### Dependencias principales
 - `Node2D`: `pygame.Sprite`
     
@@ -259,21 +263,40 @@ No se. Generalo como te convenga.
 
     Atributos con bind: `image: Node 2D`.
     
-    Atributos:
-    - `returned: UsingItem` cuando es usado agarrado
+    Atributos init:
+    - `using_item: UsingItem` cuando es usado.
 
-    Se usa. Cuando se usa borrarlo.
+    Métodos:
+    - Use. Cuando se usa spawn y uso de `using_item`, luego borrar `self`.
 
 - `UsingItem`: `Node2D`
-    Atributos:
-    - `returned: DroppedItem`
+    Atributos init:
+    - `dropped_item: DroppedItem`
     
-    Lo puedes arrojar. Drop. Al hacer drop, se borra.
+    Métodos:
+    - Drop. Al hacer drop, se spawn de `dropped_item`, luego borrar `self`.
 
 #### Dependencias Audio
-- `Audio2D`: Sprite, por defecto invisible, que reproduce el sonido a volumen reducido, max volumen cuando esta en medio de la pantalla, volumen nulo cuando no esta en pantalla. Con play reproduce el sonido. Este objeto se espera que estara pagado al objeto que lo reproducira.
+- `Audio2D`: Sprite, por defecto invisible, que reproduce el sonido a volumen reducido, max volumen cuando esta en medio de la pantalla, volumen nulo cuando no esta en pantalla. Con play reproduce el sonido. Este objeto se espera que estara bind al objeto que lo reproducira.
 
 - `AudioStack2D`: Sprite, por defecto invisible, Pila de `Audio2D`. Los almacena en cache `_audios`. Tendra atributos para guardar, borrar, obtener, y reproducir.
+
+#### Juego Controllers
+- `PersonController2D`: `Node2D`
+    
+    Tiene que detectar que esta adentro de un `Person`, sino `exception`. Guarda a su en atributo privado `_person`.
+    
+    Función principal, `get_input_map(frame: PersonFrame) -> InputMap`.
+
+- `NpcController2D`: `PersonController2D`
+
+    Utiliza `PersonFrame`. para obtener info relevante, establecer el `InputMap`, según esa data. La visión del `Npc`, podría ser los objetos que entran en un `vision` `Area2D`.
+
+    Con `vision: Area2D`, para saber donde viven.
+
+- `PlayerController2D`: `PersonController2D`. 
+
+    Super sencillo, establece `InputMap`, según lo presionado en el teclado. Teclas del jugador.
 
 ##### Juego Solidos
 - `Solid`: `Node2D`
@@ -307,7 +330,7 @@ No se. Generalo como te convenga.
 
     Hijo de `Gravity2D`.
     
-    Artributos movimiento vertical:
+    Atributos movimiento vertical:
     - Atributos para poder saltar.
 
     Atributos movimiento horizontal:
@@ -320,14 +343,20 @@ No se. Generalo como te convenga.
     - `visual: Animation2D`, para visual, anims
     - `controller: PersonController2D`
 
+    Atributos paso:
+
+    > Solo que suene el paso, si esta `on_floor`
+    - `_step_distance: float` Acumulador en pixeles (o tiles) recorridos mientras esta en el suelo.
+    - `step_interval: float` Umbral en píxeles para disparar un paso. (ajustable desde el `.toml`).
+
     Atributos stats:
     - `_max_hp`: Vida máxima posible, por defecto `100`.
     - `hp` y `_spawned_hp`: Vida actual (en spawn es `_max_hp`), y vida de spawn.
     - `_spawned_xy`, se usa para su `respawn`.
 
     Que hace el input:
-    - `_walk`: Activo, se pone a caminar, menor velocidad horizontal. En `false` alcanza su volocidad máxima, `run`.
-    - `_grab`: Por defecto solo sirve para agarrar `DoppedItem`, y aventar `UsingItem`.
+    - `_walk`: Activo, se pone a caminar, menor velocidad horizontal. En `false` alcanza su velocidad máxima, `run`.
+    - `_grab`: Por defecto solo sirve para agarrar `DroppedItem`, y aventar `UsingItem`.
     - `_jump`: Salta.
     - `_move_down`: Permite agacharse, activo multiplica x2 su fuerza vertical.
     - `_move_up`: Acciones arriba, por defecto solo mira arriba.
@@ -347,7 +376,12 @@ No se. Generalo como te convenga.
     - Ser arrojado, usando knockback.
     - Morir.
     - Pedir `respawn` con delay/espera.
-    - First frame de muerte, spawn de `DeathPerson`, en xy de muerte, por defecto 10 segundos de instancia viva de `DeathPerson`.
+    - First frame de muerte: 
+        
+        spawn de `DeathPerson`, en xy de muerte, por defecto 10 segundos de instancia viva de `DeathPerson`.
+
+        Al morir, si esta usando un `UsingItem`, dropearlo (`DroppedItem`).
+    
     - `respawn`: Reiniciar contadores, poner aceleración `xy` en 0. eliminar cooldowns, knockout, etc, resetiar todo.
 
     Notas sobre states:
@@ -385,12 +419,12 @@ No se. Generalo como te convenga.
 #### Map
 - `Victory`: `Area2D` 
 
-    Con atribtuto `visual: Node2D`. Cuando se detecta objeto `Player` se gana. 
+    Con atributo `visual: Node2D`. Cuando se detecta objeto `Player` se gana. 
 
 ---
 
 ## Fondo de juego
-Si existe imgen de fondo usarla, se asume que es blanco y negro, por lo que se le puede cambiar el color con `pygame`. Por defecto, colorear a azul cielo clarito.
+Si existe imagen de fondo usarla, se asume que es blanco y negro, por lo que se le puede cambiar el color con `pygame`. Por defecto, colorear a azul cielo clarito.
 
 ---
 

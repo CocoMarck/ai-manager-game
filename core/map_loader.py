@@ -6,6 +6,7 @@ import pygame
 from entities.enemy import Enemy
 from entities.player import Player
 from entities.solid import Solid
+from entities.stick import DroppedStick
 from entities.victory import Victory
 from helpers.fighter_config import FighterConfig
 from settings import MAP_FILE, TILE_SIZE
@@ -67,6 +68,8 @@ class GameMap:
                 elif char == "v":
                     area = Victory(pygame.Rect(x, y, TILE_SIZE, TILE_SIZE))
                     self.victory_areas.add(area)
+                elif char == "i":
+                    self.items.add(DroppedStick(x, y))
                 else:
                     continue
 

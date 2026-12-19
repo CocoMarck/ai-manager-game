@@ -62,6 +62,8 @@ class Fighter(Person):
         self.hurtbox_lifetime = float(config.hurtbox_lifetime)
         self.vision_range = int(config.vision_range)
         self.attack_distance = int(config.attack_distance)
+        self.step_interval = float(config.step_interval)
+        self._respawn_delay = float(config.respawn_delay)
 
     def collect_controller_input(self):
         super().collect_controller_input()
@@ -182,6 +184,10 @@ class Fighter(Person):
 
     def update(self, dt, solids, dropped_items=None, hurtboxes=None, persons=None):
         if self.dead:
+            if self._pending_respawn:
+                self._respawn_timer -= dt
+                if self._respawn_timer <= 0:
+                    self.respawn()
             return None
         if self.attack_cooldown > 0:
             self.attack_cooldown -= dt

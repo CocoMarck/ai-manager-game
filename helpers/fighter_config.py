@@ -15,6 +15,8 @@ from settings import (
     PLAYER_JUMP_FORCE,
     PLAYER_MAX_HP,
     PLAYER_SPEED,
+    RESPAWN_DELAY,
+    STEP_INTERVAL,
 )
 
 
@@ -35,6 +37,8 @@ class FighterConfig:
     hurtbox_lifetime: float = HURTBOX_LIFETIME
     vision_range: int = ENEMY_VISION_RANGE
     attack_distance: int = ENEMY_ATTACK_RANGE
+    step_interval: float = STEP_INTERVAL
+    respawn_delay: float = RESPAWN_DELAY
 
     @classmethod
     def from_toml(cls, path):
@@ -63,6 +67,8 @@ class FighterConfig:
             "hurtbox_lifetime": (int, float),
             "vision_range": int,
             "attack_distance": int,
+            "step_interval": (int, float),
+            "respawn_delay": (int, float),
         }
 
         config = cls()

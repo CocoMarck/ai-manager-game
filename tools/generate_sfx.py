@@ -120,6 +120,13 @@ def make_victory():
     ])
 
 
+def make_step(freq=90, duration=0.045, volume=0.2):
+    return concat([
+        tone(freq, duration * 0.35, volume, "noise"),
+        tone(freq * 0.7, duration * 0.65, volume * 0.6, "saw", slide=-30),
+    ])
+
+
 def main():
     base = os.path.join("resources", "audio", "sfx")
     sounds = {
@@ -129,6 +136,9 @@ def main():
         "death.wav": make_death(),
         "pickup.wav": make_pickup(),
         "victory.wav": make_victory(),
+        "step_1.wav": make_step(85, 0.04, 0.18),
+        "step_2.wav": make_step(105, 0.045, 0.16),
+        "step_3.wav": make_step(95, 0.035, 0.2),
     }
     for name, samples in sounds.items():
         path = os.path.join(base, name)

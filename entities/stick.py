@@ -12,6 +12,7 @@ class DroppedStick(DroppedItem):
     def __init__(self, x, y):
         super().__init__(x, y, 24, 8, COLOR_ITEM, weight=0.5, using_item_factory=UsingStick)
         self.name = "stick"
+        self.load_sprite("resources/images/stick.png")
 
 
 class UsingStick(UsingItem):

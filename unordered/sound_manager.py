@@ -37,23 +37,41 @@ class SoundManager:
     def get_sound(self, name):
         return self.sounds.get(name)
 
+    def resolve_sound_name(self, name):
+        # Soporta variantes: step -> step_1/step_2/step_3.
+        if name in self.sounds:
+            return name
+        prefix = f"{name}_"
+        variants = sorted(key for key in self.sounds.keys() if key.startswith(prefix))
+        if not variants:
+            return name
+        import random
+        return random.choice(variants)
+
     def create_audio_stack(self, source=None, names=None, base_volume=1.0):
         # Crea un AudioStack2D con sonidos precargados.
         from entities.audio_stack_2d import AudioStack2D
 
         stack = AudioStack2D(camera=self.camera, source=source)
-        selected = names if names is not None else self.sounds.keys()
+        selected = list(names) if names is not None else list(self.sounds.keys())
         for name in selected:
             sound = self.sounds.get(name)
             if sound is not None:
                 stack.add(name, sound, base_volume=base_volume)
+                continue
+            # Soporta variantes: si piden 'step' agrega step_1, step_2, ...
+            prefix = f"{name}_"
+            for key, variant in self.sounds.items():
+                if key.startswith(prefix):
+                    stack.add(key, variant, base_volume=base_volume)
         return stack
 
     def play(self, name, volume=0.7, source=None):
         # Reproduce un SFX; si hay source+camara usa volumen espacial.
         if not self.enabled:
             return
-        sound = self.sounds.get(name)
+        resolved_name = self.resolve_sound_name(name)
+        sound = self.sounds.get(resolved_name)
         if sound is None:
             return
         final_volume = volume
