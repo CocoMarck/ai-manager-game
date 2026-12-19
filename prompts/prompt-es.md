@@ -21,6 +21,42 @@ Nombre de juego: `AI Manager Game`.
 - Rama principal: `main`
 - `.gitignore` con lo que no se quiere meter al git.
 
+#### Orden de desarrollo
+1. Validar dependencias para entorno de desarrollo
+    
+    Lee [requirements.txt](../requirements.txt). 
+    
+    Si no exista alguna, decirle al usuario/dev que las instale.
+
+2. Code: Base funcional
+
+    1. Hacer dependencias no `pygame`.
+    2. Hacer dependencias entities `pygame`.
+    3. Debug: Validación de dependencias funcionales.
+    4. Hacer entidades de juego.
+    5. Debug: Validación de dependencias funcionales.
+    6. Debug: Probar todo. Si jala, seguir con los siguientes pasos.
+
+3. Recursos: Lo visual/sonoro
+    
+    1. Hacer iconos -> Debug.
+    2. Hacer background -> Debug.
+    3. Hacer imágenes de entidades -> Debug.
+    4. Hacer SFX -> Debug.
+    5. Hacer música -> Debug.
+
+4. Uso de recursos: Implementación final
+    
+    > Debug significa validar que funcione.
+    1. Usar icono -> Debug.
+    2. Usar background -> Debug.
+    3. Usar imágenes de entidades -> Debug.
+    4. Usar SFX -> Debug.
+    5. Usar música -> Debug.
+    6. Debug: Validar que todo funcione.
+
+5. Abrir el juego de forma asíncrona.
+
 #### Estructura de carpetas
 - Intenta hacer que cada clase tenga archivo independiente.
 - La data es importante separarla.
@@ -153,7 +189,7 @@ sssssssssssssssss
 #### Espeak
 - `EspeakManager`
     
-    Sencillo, se enfoca a reproducir audio espeak. 
+    Sencillo, se enfoca a reproducir audio con `espeak-ng`. 
     
     Usos:
     - Se usara in game, para que la AI diga cosas mientras se juega.
@@ -239,13 +275,40 @@ sssssssssssssssss
     Utiliza `VerticalForceSignals`, `PersonStates`.
 
 
+##### Music
+- `MusicState`
+    
+    Un enum simple: `MENU, EXPLORE, FIGHT, VICTORY, DEATH, FLIGHT`
+
+- `MusicManager`
+
+    Este es el cerebro. No reproduce directo, decide prioridad.
+    
+    Solo busca en el dir `resources/audio/music`.
+
+    Prioridades:
+    1. Menu: `MENU`.
+    2. GameOver. `DEATH`.
+    3. Victory. `VICTORY`.
+    4. Silencio de 30-120 segundos. Probabilidades `50, 30, 20`.
+    5. Gameplay default. `EXPLORE`.
+    6. Player <= 80% de vida. Probabilidad del 50%. `FIGHT`.
+    7. Player <= 50% de vida. `FLIGHT`.
+
+
 #### Dependencias Juego
 - `InputMap`: `dataclass` con bools `move_right, move_left, move_down, move_up, walk, jump, grab, attack, defend`.
 
 #### Map
 No se. Generalo como te convenga.
 
-#### Configs nivel entidad
+---
+
+## Configs nivel clase
+
+Aca lo que lo que se podrá configurar, sin codear.
+
+#### Entidades de juego
 - `PersonConfig`:
 
     Data que se escribe al leer un `toml` con datos concretos. Información que se puede poner en los `Person`.
@@ -260,6 +323,21 @@ No se. Generalo como te convenga.
 - `StickConfig`: 
     
     Data que se escribe Leer un `toml` con datos concretos. Información que se puede poner en los `Stick`.
+
+#### Music
+- `MusicConfig`
+
+    Sale de `toml` del nivel. Algo asi:
+    ```toml
+    [tracks]
+    menu = "menu.ogg"
+    explore = "explore.ogg"
+    fight = "fight.ogg"
+    escape = "escape.ogg"
+    ```
+
+    Si no existe toml, usa defualts.
+
 ---
 
 ## Clases Pygame
@@ -481,12 +559,15 @@ No se. Generalo como te convenga.
 - `Sign`: `Node2D`
 
     Atributos:
-    - `speak: bool`
     - `message: str` Si no hay texto de `message` crash.
 
     Métodos:
-    - Al usarse, podir reproducir con `espeak` el texto, solo si `speak` es cierto.
     - Al usarse, pedir mostrar texto en pantalla.
+
+- `ElectronicSign`: `Node2D`
+
+    Metodos
+    - Al usarse, podir reproducir el texto con `EspeakManager`.
 
 ---
 
@@ -501,5 +582,6 @@ Donde existe el `file.map`, buscar `toml`.
 ¿Que `toml` deberia encontrar?:
 - `npc_1.toml`, del `1-3`: Info para `FighterConfig`, que se usara en `Npc`. Selección aleatorea por cada instancia, entre estos tres.
 - `player.toml`: Info para `FighterConfig`, que se usara en `Player`.
+- `music.toml`: Info para `MusicConfig`, que se usara en `MusicManager`.
 
 Si no existen, no cambiar config.

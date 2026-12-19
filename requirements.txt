@@ -2,3 +2,4 @@ python
 pygame
 lilypond
 timidity
+espeak-ng
