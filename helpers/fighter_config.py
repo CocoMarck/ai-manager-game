@@ -2,6 +2,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.physics.person_physics_stats import PersonPhysicsStats
 from settings import (
     ATTACK_COOLDOWN,
     ATTACK_DAMAGE,
@@ -10,13 +11,20 @@ from settings import (
     CONTACT_DAMAGE,
     ENEMY_ATTACK_RANGE,
     ENEMY_VISION_RANGE,
+    GRAVITY,
     HURTBOX_LIFETIME,
+    MAX_FALL_SPEED,
     MAX_SHIELD,
+    PLAYER_ACCEL_AIR,
+    PLAYER_ACCEL_GROUND,
+    PLAYER_AIR_FRICTION,
+    PLAYER_FRICTION,
     PLAYER_JUMP_FORCE,
     PLAYER_MAX_HP,
     PLAYER_SPEED,
     RESPAWN_DELAY,
     STEP_INTERVAL,
+    TILE_SIZE,
 )
 
 
@@ -80,3 +88,17 @@ class FighterConfig:
                 raise Exception(f"Tipo invalido para {key}")
             setattr(config, key, value)
         return config
+
+    def to_person_physics_stats(self):
+        return PersonPhysicsStats(
+            gravity=GRAVITY,
+            max_fall_speed=MAX_FALL_SPEED,
+            weight=self.weight,
+            tile_size=TILE_SIZE,
+            speed=self.speed,
+            accel_ground=PLAYER_ACCEL_GROUND,
+            accel_air=PLAYER_ACCEL_AIR,
+            friction=PLAYER_FRICTION,
+            air_friction=PLAYER_AIR_FRICTION,
+            jump_force=self.jump_force,
+        )

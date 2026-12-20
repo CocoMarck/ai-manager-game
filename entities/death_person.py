@@ -39,6 +39,6 @@ class DeathPerson(Gravity2D):
         if self.life_time > 0 and self.age >= self.life_time:
             self.kill()
             return
-        self.apply_gravity(dt)
-        self.move_and_collide(dt, solids)
+        self.run_physics_steps(dt, lambda step: self.gravity_step(step, solids))
         self.velocity.x *= 0.95
+        self.sync_binds()

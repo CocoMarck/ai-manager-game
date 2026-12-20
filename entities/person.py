@@ -1,5 +1,7 @@
 import pygame
 
+from core.physics.person_physics_stats import PersonPhysicsStats
+from core.physics.physics import Physics
 from entities.animation_2d import Animation2D
 from entities.collider_2d import Collider2D
 from entities.death_person import DeathPerson
@@ -11,9 +13,11 @@ from helpers.frame.person_states import PersonStates
 from helpers.input_map import InputMap
 from settings import (
     COLOR_ENEMY,
+    GRAVITY,
     INVULN_TIME,
     KNOCKBACK_X,
     KNOCKBACK_Y,
+    MAX_FALL_SPEED,
     PLAYER_ACCEL_AIR,
     PLAYER_ACCEL_GROUND,
     PLAYER_AIR_FRICTION,
@@ -23,6 +27,7 @@ from settings import (
     PLAYER_SPEED,
     RESPAWN_DELAY,
     STEP_INTERVAL,
+    TILE_SIZE,
 )
 from z_unordered.sound_manager import sound_manager
 
@@ -43,6 +48,20 @@ class Person(Gravity2D):
         self.hp = max_hp
         self._spawned_hp = max_hp
         self._spawned_xy = (x, y)
+        self.physics_stats = PersonPhysicsStats(
+            gravity=GRAVITY,
+            max_fall_speed=MAX_FALL_SPEED,
+            weight=weight,
+            tile_size=TILE_SIZE,
+            speed=speed,
+            accel_ground=PLAYER_ACCEL_GROUND,
+            accel_air=PLAYER_ACCEL_AIR,
+            friction=PLAYER_FRICTION,
+            air_friction=PLAYER_AIR_FRICTION,
+            jump_force=PLAYER_JUMP_FORCE,
+            width=width,
+            height=height,
+        )
         self.speed = speed
         self.accel_ground = PLAYER_ACCEL_GROUND
         self.accel_air = PLAYER_ACCEL_AIR
@@ -317,35 +336,46 @@ class Person(Gravity2D):
         self.is_crouching = crouching
         self._refresh_image(0.0)
 
+    def _can_stand(self, solids):
+        standing_rect = pygame.Rect(
+            self.rect.left,
+            self.rect.bottom - self.base_height,
+            self.base_width,
+            self.base_height,
+        )
+        for rect in self._iter_solid_rects(solids):
+            if standing_rect.colliderect(rect):
+                return False
+        return True
+
+    def _sync_crouch(self, solids):
+        if self._move_down and (self.on_ground or self.is_crouching):
+            self._apply_crouch_shape(True)
+        elif self.is_crouching and self._can_stand(solids):
+            self._apply_crouch_shape(False)
+
     def _update_horizontal(self, dt):
-        # Movimiento horizontal con aceleracion/friccion.
-        accel = self.accel_ground if self.on_ground else self.accel_air
-        friction = self.friction if self.on_ground else self.air_friction
-        speed = self.speed
-        if self._walk:
-            speed *= 0.45
-        if self._move_down and self.on_ground:
-            speed *= 0.55
         move_dir = 0
         if self._move_left and not self._move_right:
             move_dir = -1
         elif self._move_right and not self._move_left:
             move_dir = 1
-
+        self.velocity.x, displacement_x = Physics.integrate_horizontal(
+            self.velocity.x,
+            self.physics_stats,
+            dt,
+            move_dir=move_dir,
+            on_ground=self.on_ground,
+            walk=self._walk,
+            crouch=self.is_crouching,
+        )
         if move_dir != 0:
-            self.velocity.x += move_dir * accel * dt
             self.facing = move_dir
-            if abs(self.velocity.x) > speed:
-                self.velocity.x = speed * move_dir
-        else:
-            if self.velocity.x > 0:
-                self.velocity.x = max(0, self.velocity.x - friction * dt)
-            elif self.velocity.x < 0:
-                self.velocity.x = min(0, self.velocity.x + friction * dt)
+        return displacement_x
 
     def _update_jump(self):
-        if self._jump and self.on_ground and not self._move_down:
-            self.velocity.y = self.jump_force
+        if self._jump and self.on_ground and not self.is_crouching:
+            self.velocity.y = self.physics_stats.jump_force
             self.on_ground = False
             self.states.jumping = True
             self._step_distance = 0.0
@@ -460,17 +490,20 @@ class Person(Gravity2D):
             self.knockout_timer -= dt
 
         self.collect_controller_input()
-        self._apply_crouch_shape(self._move_down and self.on_ground)
+        self._sync_crouch(solids)
 
-        if self.knockback_timer <= 0 and self.knockout_timer <= 0:
-            self._update_horizontal(dt)
-            self._update_jump()
-        else:
-            # Friccion suave durante knockback.
-            self.velocity.x *= 0.92
+        def physics_step(step):
+            if self.knockback_timer <= 0 and self.knockout_timer <= 0:
+                self._update_horizontal(step)
+                self._update_jump()
+            else:
+                self.velocity.x *= 0.92
+            self.apply_gravity(step)
+            signals = self.move_and_collide(step, solids)
+            self._sync_crouch(solids)
+            return signals
 
-        self.apply_gravity(dt)
-        vertical_signals = self.move_and_collide(dt, solids)
+        vertical_signals = self.run_physics_steps(dt, physics_step)
         self.states.on_ground = vertical_signals.on_ground
         if vertical_signals.on_ground:
             self.states.jumping = False

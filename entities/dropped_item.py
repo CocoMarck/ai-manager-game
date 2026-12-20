@@ -40,7 +40,7 @@ class DroppedItem(Gravity2D):
     def update(self, dt, solids):
         if self.grabbed:
             return
-        self.apply_gravity(dt)
-        self.move_and_collide(dt, solids)
+        self.run_physics_steps(dt, lambda step: self.gravity_step(step, solids))
         if self.on_ground:
             self.velocity.x *= 0.85
+        self.sync_binds()

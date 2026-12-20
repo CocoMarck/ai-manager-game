@@ -49,9 +49,10 @@ class Fighter(Person):
         self._max_hp = int(config.max_hp)
         self.hp = self._max_hp
         self._spawned_hp = self._max_hp
-        self.speed = float(config.speed)
-        self.weight = float(config.weight)
-        self.jump_force = float(config.jump_force)
+        self.physics_stats = config.to_person_physics_stats()
+        self.speed = self.physics_stats.speed
+        self.weight = self.physics_stats.weight
+        self.jump_force = self.physics_stats.jump_force
         self._max_shield_percentage = float(config.max_shield_percentage)
         self._shield_percentage = self._max_shield_percentage
         self.contact_damage = int(config.contact_damage)
