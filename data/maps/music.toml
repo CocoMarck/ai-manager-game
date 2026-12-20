@@ -1,0 +1,7 @@
+[tracks]
+menu = ["menu_theme.ogg"]
+explore = ["explore_theme.ogg"]
+fight = ["fight_theme.ogg"]
+escape = ["escape_theme.ogg"]
+victory = ["victory_theme.ogg"]
+death = ["death_theme.ogg"]

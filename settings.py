@@ -12,7 +12,15 @@ MAP_FILE = "data/maps/default.map"
 
 # Audio
 SFX_DIR = "resources/audio/sfx"
+MUSIC_DIR = "resources/audio/music"
+MUSIC_CONFIG_FILE = "data/maps/music.toml"
 MUSIC_FILE = "resources/audio/music/battle_theme.ogg"
+AMBIENT_DIR = "resources/audio/sfx/ambient"
+MUSIC_VOLUME = 0.35
+AMBIENT_VOLUME = 0.22
+MUSIC_CHANNEL = 0
+AMBIENT_CHANNEL = 1
+RESERVED_AUDIO_CHANNELS = 2
 BACKGROUND_FILE = "resources/images/background.png"
 BACKGROUND_TINT = (170, 210, 255)
 

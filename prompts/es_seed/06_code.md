@@ -1,13 +1,6 @@
-# AI Manager Game Prompt
-Videojuego de plataformas 2D. Gravedad tipo Mario Bros. Golpes sencillos, con items locos, que permiten disparar, golpear, etc.
-
-¿Porque AI Manager?: Sencillo, este sera un juego base, para que después una AI pueda crear niveles, no solo con mapa distinto, sino enemigos con stats distintos, player con stats distintos. Es decir variantes de todo, sin cambiar code, solo settings.
-
-Nombre de juego: `AI Manager Game`.
-
-> Esto no es solo un prompt, también es una posible seed de generación de proyecto/videojuego.
-
 ## Code
+Código a generar.
+
 - Escrito en `pygame`. Intenta solo usar `pygame`.
 - Mantén el naming, estilo `python`. 
 - Estructura los archivos como bien te convenga.
@@ -21,172 +14,9 @@ Nombre de juego: `AI Manager Game`.
 - Rama principal: `main`
 - `.gitignore` con lo que no se quiere meter al git.
 
-#### Orden de desarrollo
-1. Validar dependencias para entorno de desarrollo
-    
-    Lee [requirements.txt](../requirements.txt). 
-    
-    Si no exista alguna, decirle al usuario/dev que las instale.
-
-2. Code: Base funcional
-
-    1. Hacer dependencias no `pygame`.
-    2. Hacer dependencias entities `pygame`.
-    3. Debug: Validación de dependencias funcionales.
-    4. Hacer entidades de juego.
-    5. Debug: Validación de dependencias funcionales.
-    6. Debug: Probar todo. Si jala, seguir con los siguientes pasos.
-
-3. Recursos: Lo visual/sonoro
-    
-    1. Hacer iconos -> Debug.
-    2. Hacer background -> Debug.
-    3. Hacer imágenes de entidades -> Debug.
-    4. Hacer SFX -> Debug.
-    5. Hacer música -> Debug.
-
-4. Uso de recursos: Implementación final
-    
-    > Debug significa validar que funcione.
-    1. Usar icono -> Debug.
-    2. Usar background -> Debug.
-    3. Usar imágenes de entidades -> Debug.
-    4. Usar SFX -> Debug.
-    5. Usar música -> Debug.
-    6. Debug: Validar que todo funcione.
-
-5. Abrir el juego de forma asíncrona.
-
-#### Estructura de carpetas
-- Intenta hacer que cada clase tenga archivo independiente.
-- La data es importante separarla.
-```
-controllers/ # Controllers que no son `pygame.Sprite`.
-entities/
-    area/
-    animation/
-    audio/
-    controllers/ # Controles, que son `pygame.Sprite` también.
-helpers/
-    frame/
-core/ # No se, capaz las dependencias no pygame de `entities`.
-    audio/
-resources/
-    images/
-    icons/
-    audio/
-        sfx/
-        music/
-data/
-    maps/
-tools/ # Scripts phython
-z_unordered/ # Lo que no tiene carpeta especifica.
-```
-
 ---
 
-## Game engine
-- Loop en delta time/segundos.
-- FPS a trabajar: `30`. Pero basa todo en delta, que no te importen los `30` fps
-- Resolución por defecto, con escalado permitido: `1280x720`. Trabajar con `16:9`.
-- Tile size: `32px`.
-
-
----
-
-## Juego por defecto
-- Mapa con player, piso, y enemigos.
-- `Player` con tres vidas.
-- Al perder todas las vidas, reiniciar juego.
-
----
-
-## Recursos
-
-- Si algo se te hace difícil, no lo hagas, y menciona porque no lo hiciste.
-- Si ya existe un recurso que planeabas hacer, descarta hacerlo, y mencionado.
-
-### Iconos
-- Logo: `SVG`, unicamente rostro de robot rojo malvado con sonrisa grande.
-
-### Imágenes/Sprites
-Si prefieres puedes usar full figuras nativas `pygame`. Pero guardalas en un `temp_game_surfaces.py`.
-
-Hacer `archivos.svg`, y pasarlos a `archivos.png` con `inkscape`.
-
-No borres los `svg`. También son recursos de importancia.
-
-#### Fondo de juego
-Siempre color blanco y negro, sin color.
-
-Degradado simple, `16:9`, SVG a png; `1280x720`.
-
-#### Animaciones
-
-- Opción 1:
-    
-    Puedes hacer animaciones de max 16 cuadros. Haz el `svg`, y después pásalo a png con `inkscape`.
-
-- Opción 2:
-
-    Puedes hacer rotación de la misma imagen. Y que cada cambio de rotación sea un cuadro.
-
-### Sonidos
-Dale enfoque a los `SFX`.
-
-#### Formato
-- `SFX`: formato `wav`.
-- `Música`: formato `ogg`.
-
-#### Herramientas SFX
-- Puedes utilizar síntesis de audio con Python para generar efectos que no sean musicales. `math, random, wave, struct, array`, ya tu sabe.
-- Que el `.gitignore` no almacene MIDI, PDF, solo el audio y el `.ly`.
-
-#### Herramientas Música
-- Utiliza `lilypond` code para componer MIDI. Para la música
-- Utiliza `timidity` para sintetizar los MIDI.
-
-#### SFX
-Es preferible tres variaciones de sonido.
-
-Sonidos como: Pasos, saltar, golpear, recibir daño, Morir, Recoger Items, Victoria.
-
-Si haces scripts python para gen de SFX, guárdalos en `tools`.
-
-#### Música
-- Intenta mantener la música teóricamente correcta
-- Duración de música sugeridas; 30-120 seg. (Opcional)
-- Lista para loop.
-
-1. Para peleas, drum and bass de ritmo rápido. Lista para loop.
-2. Para menu, melodía simple, ritmo relajado.
-3. Para escape, melodía rápida con delay, con intención de quitar enfoque.
-4. Para victoria, para motivar y felicitar al jugador.
-
----
-## Data game
-Que información especifica para este juego hay.
-
-#### Map
-Un `file_name.map`, un texto `utf-8`.
-- `.`: Espacio en cuadricula.
-- `p`: Player.
-- `s`: Solid.
-- `e`: Enemigo NPC.
-- `v`: Victoria.
-
-Ejemplo:
-```
-.................
-.................
-.................
-p.........e....v.
-sssssssssssssssss
-```
-
----
-
-## Clases espeak
+### Clases espeak
 #### Espeak
 - `EspeakManager`
     
@@ -202,7 +32,9 @@ sssssssssssssssss
     Métodos:
     - `play(text: str)`
 
-## Clases python nativas
+---
+
+### Clases python nativas
 
 #### Dependencia Física (conceptual no probado)
 - `PhysicsStats`
@@ -225,6 +57,8 @@ sssssssssssssssss
     - La lógica de gravedad y movimiento vive en funciones puras (sin pygame).
     - `calculate_jump_reach(stats)` -> `JumpReach` simula un salto con esas mismas funciones y devuelve `max_height_tiles`, `max_gap_tiles` y `air_time`. Nunca se escribe a mano.
     - El validador de niveles y el generador de la AI usan esta función para decidir alturas y huecos.
+
+---
 
 #### Map
 - `MapData`: `dataclass`
@@ -275,37 +109,22 @@ sssssssssssssssss
     Contiene información relevante para el NPC, y estadísticas.
     Utiliza `VerticalForceSignals`, `PersonStates`.
 
+##### Dependencias Music/Climate
+- `SoundInfo`:
 
-##### Music
+    `duration: float, name: string`
+
 - `MusicState`
     
-    Un enum simple: `MENU, EXPLORE, FIGHT, VICTORY, DEATH, ESCAPE`
-
-- `MusicManager`
-
-    Este es el cerebro. No reproduce directo, decide prioridad.
-    
-    Solo busca en el dir `resources/audio/music`.
-
-    Prioridades:
-    1. Menu: `MENU`.
-    2. GameOver. `DEATH`.
-    3. Victory. `VICTORY`.
-    4. Silencio de 30-120 segundos. Probabilidades `50, 30, 20`.
-    5. Gameplay default. `EXPLORE`.
-    6. Player <= 80% de vida. Probabilidad del 50%. `FIGHT`.
-    7. Player <= 50% de vida. `ESCAPE`.
+    Un enum simple: `PAUSE, EXPLORE, FIGHT, VICTORY, DEATH, ESCAPE`
 
 
-#### Dependencias Juego
+#### Dependencias Input/Player
 - `InputMap`: `dataclass` con bools `move_right, move_left, move_down, move_up, walk, jump, grab, attack, defend`.
-
-#### Map
-No se. Generalo como te convenga.
 
 ---
 
-## Configs nivel clase
+### Configs nivel clase
 
 Aca lo que lo que se podrá configurar, sin codear.
 
@@ -341,7 +160,96 @@ Aca lo que lo que se podrá configurar, sin codear.
 
 ---
 
-## Clases Pygame
+### Clases Pygame
+
+#### Dependencia Interface Widgets
+- `Widget(Node2D)`: 
+
+    Detecta clicks.
+
+- `Label(Widget)`: 
+
+    init `text`
+
+    Simple dibuja su atributo `text`.
+
+- `Button(Widget)`: 
+
+    init `text`
+
+    Hace bind de `Label` + atributo `_label`.
+    
+    Flags `_was_pressed, _pressed`
+
+    - `_using_by_click`
+
+    Al detectar click, se `presiona`, y si existe usa la func `_using_by_click`.
+    
+    Métodos: 
+    - `connect`: Sirve para agregar func al atributo `_using_by_click`
+
+- `Canvas2D(pygame.Sprite)`
+    
+    Se espera usar encima de todo. Like HUD/MenuScene. 
+    Solo permite `dibujar/bind` `Widgets`.
+
+    - Posibles atributos: `enabled/hover/visible`
+
+##### Dependencias Music/Climate
+- `BackgroundSound`:
+
+    Preferible que use un `Channel` dedicado. Reproduce `mixer.Sound`.
+
+    Puede reproducir tanto `sfx` como `music`. Su misión es decidir reproducir sonido de fondo o no.
+
+    No valida nada, asume que existe todo. 
+    
+    Atributos:
+    - `volume: float`
+    - `_dir: pahtlib.Path`.
+    - `sounds: dict{ str: list[str] }` nombre de lista: nombres de archivos.
+    - `_sound_index: int`
+    - `_sound_info: SoundInfo`
+    - `_silence_duration: float`: Para hacer silencios
+    - `_count`
+
+    - Métodos:
+        - `_sound_path(int): return pathlib.Path`
+        - `_get_sound_info: return SoundInfo`
+        - `set(str)`: Simple, establece `_sound`.
+        - `sequential_set`: El index que siga, de min-max, si esta en max, usa el min.
+        - `random_set`: Random selection descartando el actual `_sound_index`. 
+        - `stop`: Si existe song, la para y elimina de su uso.
+        - `silence(duration: float)` `stop`, mas silencio.
+        - `update(dt: float)`: Esperar, Reproducir, Parar. Si el conteo llega a la duración, forzar `stop` siempre.
+        
+
+##### Climate
+- `ClimateSound(BackgroundSound)`
+    Solo busca en el dir `resources/audio/sfx/climate`. 
+    
+    Reproduce sonido ambiental, lluvia, etc. No valida, si no existe; crash.
+
+    Atributos: 
+    - `climate: str`, esto es lo que buscara el `update`. 
+    
+    Misión, cada que termina/stop:
+    - Probabilidad: 80% Sonido clima 20% Silencio de 100-120 segundos.
+
+##### Music
+- `MusicSound(BackgroundSound)`
+
+    Este es el cerebro. No reproduce directo, decide prioridad.
+    Solo busca en el dir `resources/audio/music`.
+
+    Prioridades:
+    1. Menu/Pausa: `MusicState.PAUSE`.
+    2. GameOver. `MusicState.DEATH`.
+    3. Victory. `MusicState.VICTORY`.
+    4. Silencio de 30-120 segundos. Probabilidades random choice `50, 30, 20`.
+    5. Gameplay default. `MusicState.EXPLORE`.
+    6. Player <= 80% de vida. Probabilidad del 50%. `MusicState.FIGHT`.
+    7. Player <= 50% de vida. `MusicState.ESCAPE`.
 
 ##### Dependencias principales
 - `Node2D`: `pygame.Sprite`
@@ -572,17 +480,6 @@ Aca lo que lo que se podrá configurar, sin codear.
 
 ---
 
-## Fondo de juego
+### Fondo de juego
 Si existe imagen de fondo usarla, se asume que es blanco y negro, por lo que se le puede cambiar el color con `pygame`. Por defecto, colorear a azul cielo clarito.
 
----
-
-## Configs nivel entidad
-Donde existe el `file.map`, buscar `toml`.
-
-¿Que `toml` deberia encontrar?:
-- `npc_1.toml`, del `1-3`: Info para `FighterConfig`, que se usara en `Npc`. Selección aleatorea por cada instancia, entre estos tres.
-- `player.toml`: Info para `FighterConfig`, que se usara en `Player`.
-- `music.toml`: Info para `MusicConfig`, que se usara en `MusicManager`.
-
-Si no existen, no cambiar config.

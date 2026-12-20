@@ -24,7 +24,7 @@ from settings import (
     RESPAWN_DELAY,
     STEP_INTERVAL,
 )
-from unordered.sound_manager import sound_manager
+from z_unordered.sound_manager import sound_manager
 
 
 class Person(Gravity2D):

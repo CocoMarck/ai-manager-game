@@ -1,4 +1,4 @@
-from entities.audio_2d import Audio2D
+from entities.audio.audio_2d import Audio2D
 from entities.node_2d import Node2D
 
 
